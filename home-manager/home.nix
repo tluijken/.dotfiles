@@ -77,6 +77,7 @@ in
      proton-vpn
      pear-desktop
      rocketchat-desktop
+     element-desktop
      jetbrains.datagrip
      crosspipe
      reaper
