@@ -231,12 +231,34 @@
         "type": "github"
       }
     },
+    "nx-edit": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794567286,
+        "narHash": "sha256-JIBw7NS+xwNPDMqsw/iNuRSSw0UE7PEwBcuBdkNQMko=",
+        "ref": "master",
+        "rev": "9cf8156a7ca3f519992f920bc281ca5f1ca73e7c",
+        "revCount": 64,
+        "type": "git",
+        "url": "file:///home/thomas/projects/prive/nx-edit"
+      },
+      "original": {
+        "ref": "master",
+        "type": "git",
+        "url": "file:///home/thomas/projects/prive/nx-edit"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "nx-edit": "nx-edit",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
         "superpowers": "superpowers",

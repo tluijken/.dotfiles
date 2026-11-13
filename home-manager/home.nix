@@ -26,6 +26,7 @@ in
     ./modules/flatpak.nix
     ./modules/nextcloud-caldav.nix
     ./modules/iso27001.nix
+    ./modules/nx-edit.nix
   ];
 
   # Home Manager needs a bit of information about you and the paths it should

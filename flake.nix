@@ -41,9 +41,15 @@
       url = "github:obra/superpowers";
       flake = false;
     };
+
+    # The HX Stomp editor.
+    nx-edit = {
+      url = "git+file:///home/thomas/projects/prive/nx-edit?ref=master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, stylix, zen-browser, nix-flatpak, sops-nix, superpowers, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, stylix, zen-browser, nix-flatpak, sops-nix, superpowers, nx-edit, ... }:
     let
       system = "x86_64-linux";
       pkgs-unstable = import nixpkgs-unstable {
@@ -69,7 +75,7 @@
             sharedModules = [ stylix.homeModules.stylix nix-flatpak.homeManagerModules.nix-flatpak sops-nix.homeManagerModules.sops ];
             extraSpecialArgs = {
               dotfilesPath = ./.;
-              inherit zen-browser pkgs-unstable superpowers;
+              inherit zen-browser pkgs-unstable superpowers nx-edit;
             };
             users.thomas = import ./home-manager/home.nix;
           };
