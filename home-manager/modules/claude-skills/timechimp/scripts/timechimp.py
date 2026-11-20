@@ -8,8 +8,8 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import tc_config as cfg
-from tc_api import ApiError, Client, GuardError
-from tc_booking import auto, book_day, format_plan
+from tc_api import Client
+from tc_booking import PartialRun, UserError, auto, book_day, describe, format_plan
 from tc_calendar import events_on, fetch_ics
 from tc_model import TimeEntry, Trip
 from tc_rules import plan_day
@@ -28,7 +28,11 @@ def _client() -> Client:
 
 
 def _ics() -> bytes:
-    return fetch_ics(_secret("GCAL_URL_FILE", "gcal-ical-url"))
+    url = _secret("GCAL_URL_FILE", "gcal-ical-url")
+    try:
+        return fetch_ics(url)
+    except Exception:
+        raise UserError("agenda ophalen mislukt") from None
 
 
 def parse_date(text: str) -> date:
@@ -37,7 +41,10 @@ def parse_date(text: str) -> date:
         return today
     if text == "gisteren":
         return today - timedelta(days=1)
-    return date.fromisoformat(text)
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise UserError(f"ongeldige datum: {text[:20]}") from None
 
 
 def _address(text: str) -> str:
@@ -51,7 +58,7 @@ def _at(day: date, hhmm: str) -> datetime:
 
 def _span(day: date, args):
     if bool(args.start) != bool(args.end):
-        raise ValueError("geef --start en --end samen op")
+        raise UserError("geef --start en --end samen op")
     if not args.start:
         return None, None
     return _at(day, args.start), _at(day, args.end)
@@ -82,7 +89,7 @@ def cmd_book(args) -> None:
     client = _client()
     times, trips = client.day_entries(day)
     if times or trips:
-        raise ValueError(f"{day.isoformat()} heeft al boekingen")
+        raise UserError(f"{day.isoformat()} heeft al boekingen")
     plan = _plan(day)
     created = book_day(client, plan)
     print(format_plan(plan))
@@ -90,7 +97,11 @@ def cmd_book(args) -> None:
 
 
 def cmd_auto(args) -> None:
-    report, booked = auto(_client(), _ics(), datetime.now(LOCAL).date())
+    try:
+        report, booked = auto(_client(), _ics(), datetime.now(LOCAL).date())
+    except PartialRun as run:
+        print(run.report)
+        raise
     if booked:
         print(report)
 
@@ -185,15 +196,9 @@ def main(argv=None) -> int:
     try:
         args.fn(args)
     except Exception as err:
-        print(f"Fout: {_describe(err)}", file=sys.stderr)
+        print(f"Fout: {describe(err)}", file=sys.stderr)
         return 1
     return 0
-
-
-def _describe(err: Exception) -> str:
-    if isinstance(err, (ValueError, GuardError, ApiError)) and str(err):
-        return str(err).splitlines()[0][:200]
-    return f"uren verwerken mislukt ({type(err).__name__})"
 
 
 if __name__ == "__main__":

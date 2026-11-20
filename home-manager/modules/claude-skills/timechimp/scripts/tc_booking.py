@@ -3,6 +3,7 @@ from zoneinfo import ZoneInfo
 
 import icalendar
 
+from tc_api import ApiError, GuardError
 from tc_calendar import events_on
 from tc_model import DayPlan, TimeEntry, Trip
 from tc_rules import plan_day
@@ -88,23 +89,57 @@ def _window(today: date) -> list[date]:
     return [d for d in days if d.weekday() < 5]
 
 
+class UserError(Exception):
+    pass
+
+
+class PartialRun(Exception):
+    def __init__(self, report: str, cause: Exception):
+        super().__init__(describe(cause))
+        self.report = report
+
+
+def describe(err: Exception) -> str:
+    if isinstance(err, (UserError, GuardError, ApiError)) and str(err):
+        return str(err).splitlines()[0][:200]
+    return f"uren verwerken mislukt ({type(err).__name__})"
+
+
+def _book_if_missing(client, cal, day: date) -> DayPlan | None:
+    if _is_booked(client, day):
+        return None
+    plan = plan_day(day, events_on(cal, day))
+    if not plan.times and not plan.trips:
+        return None
+    book_day(client, plan)
+    return plan
+
+
+def _report(now: datetime | None, lines: list[str], unanswered: list[str]) -> list[str]:
+    now = now or datetime.now(LOCAL)
+    report = [f"Uren {now:%d-%m %H:%M}", *lines]
+    if unanswered:
+        report.append("Niet geboekt (geen reactie op uitnodiging): " + ", ".join(unanswered))
+    return report
+
+
 def auto(client, ics: bytes, today: date, now: datetime | None = None) -> tuple[str, bool]:
     cal = icalendar.Calendar.from_ical(ics)
     lines: list[str] = []
     unanswered: list[str] = []
     for day in _window(today):
-        if _is_booked(client, day):
+        try:
+            plan = _book_if_missing(client, cal, day)
+        except Exception as err:
+            if not lines:
+                raise
+            report = _report(now, lines, unanswered)
+            report.append(f"Mislukt: {_day_label(day)}, {describe(err)}")
+            raise PartialRun("\n".join(report), err) from err
+        if plan is None:
             continue
-        plan = plan_day(day, events_on(cal, day))
-        if not plan.times and not plan.trips:
-            continue
-        book_day(client, plan)
         lines.append(f"- {_day_label(day)} {_day_summary(plan)}")
         unanswered += [t for t in plan.not_booked if t not in unanswered]
     if not lines:
         return "", False
-    now = now or datetime.now(LOCAL)
-    report = [f"Uren {now:%d-%m %H:%M}", *lines]
-    if unanswered:
-        report.append("Niet geboekt (geen reactie op uitnodiging): " + ", ".join(unanswered))
-    return "\n".join(report), True
+    return "\n".join(_report(now, lines, unanswered)), True

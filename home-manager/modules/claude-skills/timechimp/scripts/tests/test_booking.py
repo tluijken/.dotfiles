@@ -133,3 +133,17 @@ def test_report_lists_unanswered_meetings(monkeypatch):
     monkeypatch.setattr(tc_booking, "plan_day", lambda day, events: plan if day == date(2026, 11, 19) else DayPlan(day, "weekend", [], [], []))
     report, booked = auto(FakeClient(), b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", TODAY)
     assert "Niet geboekt (geen reactie op uitnodiging): Sync A, Sync B" in report.splitlines()
+
+
+def test_auto_partial_failure_reports_booked_days():
+    from tc_booking import PartialRun
+    client = FakeClient(fail_on_create=7)
+    empty = b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n"
+    with pytest.raises(PartialRun) as exc:
+        auto(client, empty, TODAY)
+    lines = exc.value.report.splitlines()
+    assert lines[0].startswith("Uren ")
+    assert any("13-11" in l for l in lines) and any("16-11" in l for l in lines)
+    assert lines[-1].startswith("Mislukt: di 17-11")
+    assert "boom" not in exc.value.report
+    assert client.day_entries(date(2026, 11, 17)) == ([], [])
