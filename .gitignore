@@ -23,3 +23,5 @@ wallpaper/solarized-dark/
 # Nix build outputs
 result
 result-*
+# Python bytecode
+__pycache__/
