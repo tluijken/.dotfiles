@@ -91,11 +91,9 @@ in
         hide_cursor = true;
       };
 
-      # Talks to fprintd directly; no-op on machines without a reader
-      auth = {
-        "fingerprint:enabled" = true;
-        "fingerprint:ready_message" = "(or scan fingerprint)";
-      };
+      # Off while the laptop runs docked with the lid closed; fprintd is
+      # disabled in nixos/laptop.nix.
+      auth."fingerprint:enabled" = false;
 
       background = [
         {

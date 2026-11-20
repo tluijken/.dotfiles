@@ -1,12 +1,13 @@
 { config, pkgs, ... }:
 
 {
-  # Fingerprint reader (Goodix match-on-chip, supported by libfprint).
-  # Enroll with `fprintd-enroll` after rebuild. Sudo picks it up via PAM
-  # automatically; hyprlock uses its native fprintd integration instead
-  # (see home-manager/modules/hyprland.nix), so keep PAM out of its way.
-  services.fprintd.enable = true;
-  security.pam.services.hyprlock.fprintAuth = false;
+  # Fingerprint reader (Goodix match-on-chip, supported by libfprint) is
+  # off: the laptop runs docked with the lid closed, so every PAM prompt
+  # would first wait on a reader nobody can touch. Enabling fprintd again
+  # brings it back for sudo and polkit; hyprlock then needs
+  # `security.pam.services.hyprlock.fprintAuth = false` since it talks to
+  # fprintd natively (see home-manager/modules/hyprland.nix).
+  services.fprintd.enable = false;
 
   # The Goodix reader (27c6:6594) drops off the USB bus under aggressive
   # power management: autosuspend causes "Cannot run while suspended"
