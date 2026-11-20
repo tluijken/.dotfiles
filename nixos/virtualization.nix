@@ -6,7 +6,7 @@
   programs.dconf.enable = true;
 
   # Add user to libvirtd group
-  users.users.thomas.extraGroups = [ "libvirtd" ];
+  users.users.thomas.extraGroups = [ "libvirtd" "wireshark" ];
 
   # Install necessary packages
   environment.systemPackages = with pkgs; [
@@ -40,5 +40,24 @@
     spiceUSBRedirection.enable = true;
   };
   services.spice-vdagentd.enable = true;
+
+  # USB captures of HX Edit talking to the HX Stomp in the VM (nx-edit reverse engineering).
+  # usbmon sees every USB device, keyboards included, so access stays limited to the wireshark group.
+  boot.kernelModules = [ "usbmon" ];
+  programs.wireshark = {
+    enable = true;
+    dumpcap.enable = false;
+    usbmon.enable = true;
+  };
+
+  # Line 6 HX Stomp: rootless QEMU (quickemu) passes it to the Windows VM for HX Edit.
+  # Not extraRules: that lands in 99-local.rules, after 73-seat-late applies uaccess.
+  services.udev.packages = [
+    (pkgs.writeTextDir "lib/udev/rules.d/70-line6.rules" ''
+      SUBSYSTEM=="usb", ATTR{idVendor}=="0e41", TAG+="uaccess"
+      # NXP bootloader the HX Stomp reboots into for firmware updates
+      SUBSYSTEM=="usb", ATTR{idVendor}=="1fc9", ATTR{idProduct}=="000c", TAG+="uaccess"
+    '')
+  ];
   services.flatpak.enable = true;
 }
