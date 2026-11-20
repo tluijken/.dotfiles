@@ -107,6 +107,7 @@ def test_filtering():
     assert [t.notes for t in plan.times[:-1]] == ["Tentative", "Organized"]
     assert plan.not_booked == ["Needs action"]
     assert plan.times[-1].hours == 6.0
+    assert plan.times[-1].notes == "ISO"
 
 
 def test_overlap_merges_meetings():
@@ -147,3 +148,26 @@ def test_weekend():
     plan = plan_day(date(2026, 11, 21), [ev("Localhost meeting", "09:00", "10:00", date(2026, 11, 21))])
     assert plan.kind == "weekend"
     assert plan.times == [] and plan.trips == []
+
+
+def test_is_voortman_rejects_voortgang():
+    assert not is_voortman("Voortgang project")
+
+
+@pytest.mark.parametrize("title", ["Vrije dag", "Verlofdag", "Ziekmelding", "Vakantiedag"])
+def test_free_day_substring(title):
+    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True)])
+    assert plan.kind == "free"
+
+
+def test_remainder_iso_from_non_meeting_localhost_event():
+    plan = plan_day(OFFICE_DAY, [ev("Block / Localhost stuff fixen", "11:00", "12:00", others=0)])
+    assert [(t.notes, t.hours) for t in plan.times] == [("ISO", 8.0)]
+
+
+def test_filtering_remainder_note_is_iso():
+    plan = plan_day(OFFICE_DAY, [
+        ev("Block / Localhost stuff fixen", "11:00", "12:00", others=0),
+        ev("Tentative", "14:00", "15:00", partstat="TENTATIVE"),
+    ])
+    assert plan.times[-1].notes == "ISO"

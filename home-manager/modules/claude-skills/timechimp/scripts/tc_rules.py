@@ -31,7 +31,7 @@ def is_voortman(title: str) -> bool:
     if "voortman" in text:
         return True
     tokens = re.findall(r"@?\w+", text)
-    return any(t.startswith("@voor") or _levenshtein(t.lstrip("@"), "voortman") <= 2 for t in tokens)
+    return any(t.startswith("@voor") or _levenshtein(t.lstrip("@"), "voortman") <= 1 for t in tokens)
 
 
 def _hours(delta: timedelta) -> float:
@@ -39,7 +39,7 @@ def _hours(delta: timedelta) -> float:
 
 
 def _is_free(event: Event) -> bool:
-    return event.all_day and bool(FREE_WORDS & set(re.findall(r"\w+", event.title.lower())))
+    return event.all_day and any(w in event.title.lower() for w in FREE_WORDS)
 
 
 def _is_voortman_day(event: Event) -> bool:
@@ -95,17 +95,15 @@ def _is_localhost(title: str) -> bool:
 def _office_plan(day: date, events: list[Event]) -> DayPlan:
     meetings, not_booked = _select_meetings(events)
     times = []
-    has_localhost = False
     for group in _merge(meetings):
         localhost = any(_is_localhost(e.title) for e in group)
-        has_localhost = has_localhost or localhost
         notes = " + ".join(e.title for e in group) + (" (ISO)" if localhost else "")
         start = group[0].start
         end = max(e.end for e in group)
         times.append(TimeEntry(cfg.INTERN_PROJECT, cfg.INTERN_TASK, _hours(end - start), notes, start, end))
     remainder = round(WORK_DAY_HOURS - sum(t.hours for t in times), 2)
     if remainder > 0:
-        notes = "ISO" if has_localhost else "Operationele zaken / ISO"
+        notes = "ISO" if any(_is_localhost(e.title) for e in events) else "Operationele zaken / ISO"
         times.append(TimeEntry(cfg.INTERN_PROJECT, cfg.INTERN_TASK, remainder, notes))
     trips = [
         Trip("HomeWork", cfg.HOME, cfg.OFFICE, cfg.OFFICE_KM_THERE, cfg.INTERN_PROJECT),
