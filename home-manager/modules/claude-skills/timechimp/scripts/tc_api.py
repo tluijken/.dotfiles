@@ -117,6 +117,8 @@ class Client:
             "date": cur.get("date"),
             "hours": cur.get("hours") if hours is None else hours,
             "pause": cur.get("pause"),
+            "externalName": cur.get("externalName"),
+            "externalUrl": cur.get("externalUrl"),
             "notes": cur.get("notes") if notes is None else notes,
             "timezone": cur.get("timezone") or cfg.TIMEZONE,
             "start": to_utc(start) if start is not None else cur.get("start"),

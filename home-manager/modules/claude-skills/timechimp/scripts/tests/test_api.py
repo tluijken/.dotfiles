@@ -102,6 +102,7 @@ def test_update_time_merges_and_puts():
         "timezone": "Europe/Amsterdam", "status": "Open",
         "user": {"id": 97674, "userName": "x"}, "project": {"id": 10, "name": "p"},
         "task": {"id": 20}, "customer": {"id": 30}, "tags": [],
+        "externalName": "jira", "externalUrl": "https://x/1",
     }
     c, stub = client({("GET", "/times/9"): {"result": [existing]}})
     c.update_time(9, hours=2.0, notes="nieuw")
@@ -111,6 +112,7 @@ def test_update_time_merges_and_puts():
     assert body["start"] == "2026-11-19T07:00:00"
     assert body["project"] == {"id": 10} and body["task"] == {"id": 20}
     assert body["user"] == {"id": 97674} and body["customer"] == {"id": 30}
+    assert body["externalName"] == "jira" and body["externalUrl"] == "https://x/1"
     assert "status" not in body and "id" not in body
 
 
