@@ -1,5 +1,20 @@
-{ pkgs-unstable, superpowers, ... }:
+{ pkgs, pkgs-unstable, superpowers, ... }:
 
+let
+  # fastmcp 3.2.3's stateful proxy tests fail in the sandbox with an anyio
+  # cancel-scope RuntimeError; mcp-nixos does not use that proxy.
+  python3Packages =
+    (pkgs.python3.override {
+      packageOverrides = _: prev: {
+        fastmcp = prev.fastmcp.overridePythonAttrs (old: {
+          disabledTestPaths = (old.disabledTestPaths or [ ]) ++ [
+            "tests/server/providers/proxy/test_stateful_proxy_client.py"
+          ];
+        });
+      };
+    }).pkgs;
+  mcp-nixos = pkgs.mcp-nixos.override { inherit python3Packages; };
+in
 {
   programs.claude-code = {
     enable = true;
@@ -14,7 +29,8 @@
     };
     mcpServers = {
       nixos = {
-        command = "${pkgs-unstable.mcp-nixos}/bin/mcp-nixos";
+        # Unstable's mcp-nixos needs fastmcp-slim, broken there since python mcp 2.x.
+        command = "${mcp-nixos}/bin/mcp-nixos";
       };
       context7 = {
         command = "${pkgs-unstable.context7-mcp}/bin/context7-mcp";
