@@ -51,6 +51,12 @@ in
     teamDriveId = "0AErQVe4r26iHUk9PVA";
   };
 
+  systemd.user.services.google-drive-handboek-baseflow = mkGDriveService {
+    name = "Handboek-Baseflow";
+    description = "Handboek Baseflow";
+    teamDriveId = "0AAy9Ht_YBguhUk9PVA";
+  };
+
   systemd.user.services.google-drive-industrial-management = mkGDriveService {
     name = "Industrial-Management";
     description = "Industrial - Management";
