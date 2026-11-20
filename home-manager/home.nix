@@ -30,6 +30,7 @@ in
     ./modules/mailbot.nix
     ./modules/nx-edit.nix
     ./modules/grafana.nix
+    ./modules/timechimp.nix
     ./modules/iso27001.nix
     ./modules/matrix.nix
   ];
