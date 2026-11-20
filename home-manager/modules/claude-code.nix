@@ -26,6 +26,7 @@ in
     };
     skills = {
       nixos = ./claude-skills/nixos;
+      baseflow-inbox = ./claude-skills/baseflow-inbox;
       slack-matrix = ./claude-skills/slack-matrix;
     };
     mcpServers = {

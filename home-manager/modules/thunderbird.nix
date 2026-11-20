@@ -11,8 +11,21 @@ let
     [ "@signatureDir@" "@logoWhiteData@" ]
     [ "file://${./thunderbird}" logoWhiteData ]
     (builtins.readFile ./thunderbird/signature.html);
+  # The same signature for the inbox skill's mail.py, which sends the dark logo
+  # as an inline part itself and so references it by Content-ID.
+  scriptSignature = builtins.replaceStrings
+    [ "@signatureDir@/logo-dark.png" "@logoWhiteData@" ]
+    [ "cid:baseflow-logo" logoWhiteData ]
+    (builtins.readFile ./thunderbird/signature.html);
 in
 {
+  xdg.configFile."baseflow-mail/signature.html".text = scriptSignature;
+  xdg.configFile."baseflow-mail/signature.txt".source = ./thunderbird/signature.txt;
+  xdg.configFile."baseflow-mail/logo-dark.png".source = ./thunderbird/logo-dark.png;
+  xdg.configFile."baseflow-mail/account".text = lib.mkIf mailConfigured (
+    let a = config.accounts.email.accounts.baseflow; in "${a.realName} <${a.address}>\n"
+  );
+
   accounts.email.accounts.baseflow = lib.mkIf mailConfigured {
     signature = {
       showSignature = "append";
