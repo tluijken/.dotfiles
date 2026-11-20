@@ -1,5 +1,9 @@
 { pkgs, ... }:
 let
+  # The store binary lacks the setuid bit and can't unmount; NixOS provides
+  # the setuid wrapper.
+  fusermount = "/run/wrappers/bin/fusermount3";
+
   mkGDriveService = { name, description, teamDriveId ? null }: {
     Unit = {
       Description = "Google Drive – ${description}";
@@ -8,11 +12,17 @@ let
     };
     Service = {
       Type = "notify";
-      ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/GoogleDrive/${name}";
+      # Clears a stale endpoint left by a mount that died, otherwise mkdir
+      # fails with "Transport endpoint is not connected" on every restart.
+      ExecStartPre = [
+        "-${fusermount} -uz %h/GoogleDrive/${name}"
+        "${pkgs.coreutils}/bin/mkdir -p %h/GoogleDrive/${name}"
+      ];
       ExecStart = "${pkgs.rclone}/bin/rclone mount gdrive: %h/GoogleDrive/${name}"
         + " --vfs-cache-mode full --vfs-cache-max-size 1G"
         + (if teamDriveId != null then " --drive-team-drive ${teamDriveId}" else "");
-      ExecStop = "${pkgs.fuse3}/bin/fusermount3 -u %h/GoogleDrive/${name}";
+      ExecStop = "${fusermount} -u %h/GoogleDrive/${name}";
+      ExecStopPost = "-${fusermount} -uz %h/GoogleDrive/${name}";
       Restart = "on-failure";
       RestartSec = "10s";
     };
