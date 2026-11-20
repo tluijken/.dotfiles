@@ -1,0 +1,149 @@
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+
+import tc_config as cfg
+from tc_model import Event, Trip
+from tc_rules import is_voortman, plan_day
+
+TZ = ZoneInfo("Europe/Amsterdam")
+VOORTMAN_DAY = date(2026, 11, 17)
+OFFICE_DAY = date(2026, 11, 19)
+
+
+def ev(title, start, end, day=OFFICE_DAY, partstat="ACCEPTED", others=2,
+       is_organizer=False, transparent=False, all_day=False):
+    if all_day:
+        return Event(title, None, None, True, partstat, is_organizer, others, transparent)
+    def at(hhmm):
+        h, m = map(int, hhmm.split(":"))
+        return datetime(day.year, day.month, day.day, h, m, tzinfo=TZ)
+    return Event(title, at(start), at(end), False, partstat, is_organizer, others, transparent)
+
+
+def at(day, hhmm):
+    h, m = map(int, hhmm.split(":"))
+    return datetime(day.year, day.month, day.day, h, m, tzinfo=TZ)
+
+
+@pytest.mark.parametrize("title", ["Thomas @ Voortman", "Thomas @Voorrman", "Detachering/Voortman overleg"])
+def test_is_voortman_true(title):
+    assert is_voortman(title)
+
+
+def test_is_voortman_false():
+    assert not is_voortman("Localhost meeting")
+
+
+def test_voortman_day():
+    plan = plan_day(VOORTMAN_DAY, [
+        ev("Thomas @Voorrman", "08:00", "17:00", VOORTMAN_DAY),
+        ev("LT Operations", "11:00", "12:00", VOORTMAN_DAY),
+    ])
+    assert plan.kind == "voortman"
+    assert len(plan.times) == 1
+    t = plan.times[0]
+    assert (t.project, t.task, t.hours, t.notes) == (4420785, 116403, 9.0, "Thomas @ Voortman")
+    assert (t.start, t.end) == (at(VOORTMAN_DAY, "08:00"), at(VOORTMAN_DAY, "17:00"))
+    assert plan.trips == [
+        Trip("Business", cfg.HOME, cfg.VOORTMAN, 30.6, 4420785),
+        Trip("Business", cfg.VOORTMAN, cfg.HOME, 30.6, 4420785),
+    ]
+
+
+def test_voortman_all_day():
+    plan = plan_day(VOORTMAN_DAY, [ev("Thomas @ Voortman", None, None, all_day=True)])
+    assert plan.kind == "voortman"
+    assert len(plan.times) == 1
+    t = plan.times[0]
+    assert t.hours == 8.0 and t.start is None and t.end is None
+    assert len(plan.trips) == 2
+
+
+def test_short_voortman_event_is_office_day():
+    plan = plan_day(date(2026, 11, 18), [
+        ev("Detachering/Voortman overleg", "13:00", "14:00", date(2026, 11, 18)),
+    ])
+    assert plan.kind == "office"
+    assert plan.times[0].notes == "Detachering/Voortman overleg"
+
+
+def test_office_day_with_localhost():
+    plan = plan_day(OFFICE_DAY, [
+        ev("Localhost meeting", "09:00", "12:30", others=5),
+        ev("Rolbeschrijvingen", "15:00", "15:45"),
+    ])
+    assert plan.kind == "office"
+    assert [(t.project, t.task, t.notes, t.hours) for t in plan.times] == [
+        (132777, 107912, "Localhost meeting (ISO)", 3.5),
+        (132777, 107912, "Rolbeschrijvingen", 0.75),
+        (132777, 107912, "ISO", 3.75),
+    ]
+    assert plan.times[0].start == at(OFFICE_DAY, "09:00")
+    assert plan.times[1].end == at(OFFICE_DAY, "15:45")
+    assert plan.times[2].start is None and plan.times[2].end is None
+    assert plan.trips == [
+        Trip("HomeWork", cfg.HOME, cfg.OFFICE, 34.04, 132777),
+        Trip("HomeWork", cfg.OFFICE, cfg.HOME, 34.64, 132777),
+    ]
+
+
+def test_office_day_without_localhost():
+    plan = plan_day(OFFICE_DAY, [])
+    assert [(t.notes, t.hours) for t in plan.times] == [("Operationele zaken / ISO", 8.0)]
+
+
+def test_filtering():
+    plan = plan_day(OFFICE_DAY, [
+        ev("Declined", "09:00", "10:00", partstat="DECLINED"),
+        ev("Transparent", "09:00", "10:00", transparent=True),
+        ev("Workout met Niels", "10:00", "11:00", others=0),
+        ev("Block / Localhost stuff fixen", "11:00", "12:00", others=0),
+        ev("Needs action", "13:00", "14:00", partstat="NEEDS-ACTION"),
+        ev("Tentative", "14:00", "15:00", partstat="TENTATIVE"),
+        ev("Organized", "15:00", "16:00", partstat=None, is_organizer=True, others=1),
+    ])
+    assert [t.notes for t in plan.times[:-1]] == ["Tentative", "Organized"]
+    assert plan.not_booked == ["Needs action"]
+    assert plan.times[-1].hours == 6.0
+
+
+def test_overlap_merges_meetings():
+    plan = plan_day(OFFICE_DAY, [
+        ev("A", "10:00", "11:00"),
+        ev("B", "10:30", "11:30"),
+    ])
+    first = plan.times[0]
+    assert first.notes == "A + B" and first.hours == 1.5
+    assert first.start == at(OFFICE_DAY, "10:00") and first.end == at(OFFICE_DAY, "11:30")
+    assert plan.times[-1].hours == 6.5
+
+
+def test_no_remainder_when_meetings_fill_day():
+    plan = plan_day(OFFICE_DAY, [
+        ev("Lang", "08:00", "12:00"),
+        ev("Langer", "13:00", "17:00"),
+    ])
+    assert [t.notes for t in plan.times] == ["Lang", "Langer"]
+
+
+def test_holiday():
+    day = date(2026, 4, 27)
+    plan = plan_day(day, [])
+    assert plan.kind == "holiday"
+    assert [(t.project, t.task, t.hours, t.notes) for t in plan.times] == [(4239092, 284566, 8.0, "Koningsdag")]
+    assert plan.trips == []
+
+
+@pytest.mark.parametrize("title", ["Vakantie", "vrij", "VERLOF", "Ziek"])
+def test_free_day(title):
+    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True)])
+    assert plan.kind == "free"
+    assert plan.times == [] and plan.trips == []
+
+
+def test_weekend():
+    plan = plan_day(date(2026, 11, 21), [ev("Localhost meeting", "09:00", "10:00", date(2026, 11, 21))])
+    assert plan.kind == "weekend"
+    assert plan.times == [] and plan.trips == []
