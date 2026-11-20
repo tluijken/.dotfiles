@@ -26,6 +26,7 @@ in
     ./modules/flatpak.nix
     ./modules/nextcloud-caldav.nix
     ./modules/mail-triage.nix
+    ./modules/claude-remote-control.nix
     ./modules/nx-edit.nix
     ./modules/grafana.nix
     ./modules/iso27001.nix

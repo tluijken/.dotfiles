@@ -112,6 +112,9 @@
     ignoreShellProgramCheck = true;
     extraGroups = [ "networkmanager" "wheel" "dialout"];
     packages = with pkgs; [];
+    # Start the user services (mail-triage timer, Remote Control) at boot,
+    # without anyone logging in, so they survive a reboot at the office.
+    linger = true;
   };
 
   # Allow unfree packages
