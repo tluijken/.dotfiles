@@ -116,6 +116,7 @@
     # Start the user services (mail-triage timer, Remote Control) at boot,
     # without anyone logging in, so they survive a reboot at the office.
     linger = true;
+    openssh.authorizedKeys.keyFiles = [ ./remote-unlock/authorized_keys ];
   };
 
   # Allow unfree packages
@@ -214,8 +215,17 @@
   };
 
 
-  # Enable the OpenSSH daemon.
-  # services.openssh.enable = true;
+  # Reachable only via tailscale0, which is a trusted firewall interface. That
+  # is the shared Baseflow tailnet, so keys only, no passwords.
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
  services.gnome.gnome-keyring.enable = true;
  # security.pam.services.lightdm.enableGnomeKeyring = true;
  # programs.ssh.startAgent = true;
