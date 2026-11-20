@@ -21,3 +21,6 @@ OFFICE_KM_BACK = 34.64
 LOCATIONS = {"thuis": HOME, "kantoor": OFFICE, "voortman": VOORTMAN}
 
 OWNER_EMAIL = "thomas@baseflow.com"
+
+API_BASE = "https://v2.api.timechimp.com"
+TIMEZONE = "Europe/Amsterdam"
