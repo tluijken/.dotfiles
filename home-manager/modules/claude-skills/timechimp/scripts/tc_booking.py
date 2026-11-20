@@ -48,10 +48,14 @@ def _num(value: float) -> str:
     return f"{round(value, 2):g}".replace(".", ",")
 
 
+def _pause_text(entry: TimeEntry) -> str:
+    return f" ({_num(entry.pause)} u pauze)" if entry.pause else ""
+
+
 def _time_text(entry: TimeEntry) -> str:
     if entry.start and entry.end:
         span = f"{entry.start:%H:%M}-{entry.end:%H:%M}"
-        return f"{span} ({_num(entry.hours)} u)"
+        return f"{span} {_num(entry.hours)} u{_pause_text(entry)}"
     return f"{entry.notes} {_num(entry.hours)} u"
 
 
@@ -81,7 +85,7 @@ def format_plan(plan: DayPlan) -> str:
         lines.append("Niets te boeken")
     for t in plan.times:
         when = f" {t.start:%H:%M}-{t.end:%H:%M}" if t.start and t.end else ""
-        lines.append(f"- tijd{when} {_num(t.hours)} u project {t.project} taak {t.task}: {t.notes}")
+        lines.append(f"- tijd{when} {_num(t.hours)} u{_pause_text(t)} project {t.project} taak {t.task}: {t.notes}")
     for t in plan.trips:
         lines.append(f"- rit {t.type} {_num(t.distance)} km {t.from_address} naar {t.to_address}")
     if plan.not_booked:

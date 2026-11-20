@@ -27,11 +27,13 @@ nothing; when it fails halfway, the report says to check that day in TimeChimp.
 - Voortman day (timed events whose title says Voortman, typos included, adding up to at
   least 4 hours, or an all-day Voortman event): one entry per Voortman block on Beams2
   CNC / Development with that block's times (8 hours without times for an all-day
-  event), note "Thomas @ Voortman", plus trips once: Thuis -> Voortman and back
+  event), note "Thomas @ Voortman". A block of 9 hours or more gets a 1 hour pause
+  (`pause: 1.0`, start and end unchanged, hours = length - 1, so 08:00-17:00 books 8
+  hours); shorter blocks get no pause, plus trips once: Thuis -> Voortman and back
   (Business, project Beams2 CNC, not billable, 30.6 km each way). Other events that day
   are ignored.
 - Office day (any other workday): every meeting becomes an Intern entry with the event's
-  times and its title as note (overlaps merged). Meetings are timed events where Thomas
+  times and its title as note (overlaps merged). A meeting titled VriMiBo (or containing it, any case) always counts 1 hour from its start, whatever the calendar end; this cap applies before overlaps are merged. Meetings are timed events where Thomas
   is ACCEPTED or TENTATIVE, or organizer with at least one other attendee; blocks without
   attendees, DECLINED, NEEDS-ACTION and transparent events are skipped. Then one
   untimed Intern entry for `max(0, 8 - meeting hours)`, note "Operationele zaken / ISO"

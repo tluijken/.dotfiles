@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from dataclasses import replace
 from datetime import date, timedelta
 
 import tc_config as cfg
@@ -8,6 +9,9 @@ from tc_model import DayPlan, Event, TimeEntry, Trip
 
 WORK_DAY_HOURS = 8.0
 VOORTMAN_MIN_HOURS = 4.0
+VOORTMAN_PAUSE_FROM_HOURS = 9.0
+VOORTMAN_PAUSE = 1.0
+VRIMIBO_HOURS = 1.0
 FREE_TOKENS = {"vrij", "vrije"}
 FREE_PREFIXES = ("vakantie", "verlof", "ziek")
 
@@ -46,13 +50,18 @@ def _is_free(event: Event) -> bool:
     return any(t in FREE_TOKENS or t.startswith(FREE_PREFIXES) for t in tokens if t)
 
 
+def _voortman_entry(start, end, note: str) -> TimeEntry:
+    gross = _hours(end - start)
+    pause = VOORTMAN_PAUSE if gross >= VOORTMAN_PAUSE_FROM_HOURS else 0.0
+    return TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, round(gross - pause, 2), note, start, end, pause)
+
+
 def _voortman_plan(day: date, events: list[Event]) -> DayPlan | None:
     blocks = [(g[0].start, max(e.end for e in g))
               for g in _merge([e for e in events if not e.all_day and is_voortman(e.title)])]
     note = "Thomas @ Voortman"
     if sum(_hours(end - start) for start, end in blocks) >= VOORTMAN_MIN_HOURS:
-        times = [TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, _hours(end - start), note, start, end)
-                 for start, end in blocks]
+        times = [_voortman_entry(start, end, note) for start, end in blocks]
     elif any(e.all_day and is_voortman(e.title) for e in events):
         times = [TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, WORK_DAY_HOURS, note)]
     else:
@@ -76,6 +85,17 @@ def _select_meetings(events: list[Event]) -> tuple[list[Event], list[str]]:
     return meetings, not_booked
 
 
+def _is_vrimibo(title: str) -> bool:
+    return "vrimibo" in _normalise(title)
+
+
+def _cap_vrimibo(event: Event) -> Event:
+    limit = event.start + timedelta(hours=VRIMIBO_HOURS)
+    if _is_vrimibo(event.title) and event.end > limit:
+        return replace(event, end=limit)
+    return event
+
+
 def _merge(meetings: list[Event]) -> list[list[Event]]:
     groups: list[list[Event]] = []
     group_end = None
@@ -96,7 +116,7 @@ def _is_localhost(title: str) -> bool:
 def _office_plan(day: date, events: list[Event]) -> DayPlan:
     meetings, not_booked = _select_meetings(events)
     times = []
-    for group in _merge(meetings):
+    for group in _merge([_cap_vrimibo(e) for e in meetings]):
         localhost = any(_is_localhost(e.title) for e in group)
         notes = " + ".join(e.title for e in group) + (" (ISO)" if localhost else "")
         start = group[0].start

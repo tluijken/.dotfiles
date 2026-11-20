@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 import tc_config as cfg
-from tc_booking import BookingFailed, auto, book_day, describe, format_plan
+from tc_booking import BookingFailed, _day_summary, auto, book_day, describe, format_plan
 from tc_model import DayPlan, TimeEntry, Trip
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -218,3 +218,15 @@ def test_only_free_and_booked_days_is_silent():
     client.creates = 0
     assert auto(client, VACATION, NOW) == ("", False)
     assert client.creates == 0
+
+
+def test_format_plan_shows_pause():
+    tz = datetime(2026, 11, 17, 8, 0).astimezone().tzinfo
+    plan = DayPlan(
+        date(2026, 11, 17), "voortman",
+        [TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, 8.0, "Thomas @ Voortman",
+                   datetime(2026, 11, 17, 8, 0, tzinfo=tz), datetime(2026, 11, 17, 17, 0, tzinfo=tz), 1.0)],
+        [], [],
+    )
+    assert "08:00-17:00 8 u (1 u pauze)" in format_plan(plan)
+    assert "1 u pauze" in _day_summary(plan)

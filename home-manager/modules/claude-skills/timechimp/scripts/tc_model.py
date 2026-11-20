@@ -22,6 +22,7 @@ class TimeEntry:
     notes: str
     start: datetime | None = None
     end: datetime | None = None
+    pause: float = 0.0
 
 
 @dataclass(frozen=True)

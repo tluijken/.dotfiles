@@ -44,7 +44,7 @@ def test_voortman_day():
     assert plan.kind == "voortman"
     assert len(plan.times) == 1
     t = plan.times[0]
-    assert (t.project, t.task, t.hours, t.notes) == (4420785, 116403, 9.0, "Thomas @ Voortman")
+    assert (t.project, t.task, t.hours, t.notes) == (4420785, 116403, 8.0, "Thomas @ Voortman")
     assert (t.start, t.end) == (at(VOORTMAN_DAY, "08:00"), at(VOORTMAN_DAY, "17:00"))
     assert plan.trips == [
         Trip("Business", cfg.HOME, cfg.VOORTMAN, 30.6, 4420785),
@@ -226,3 +226,39 @@ def test_two_four_hour_voortman_blocks_total_eight():
 def test_single_short_voortman_block_is_office_day():
     plan = plan_day(VOORTMAN_DAY, [ev("Thomas @ Voortman", "08:00", "11:30", VOORTMAN_DAY)])
     assert plan.kind == "office"
+
+
+def test_vrimibo_counts_one_hour():
+    plan = plan_day(OFFICE_DAY, [ev("VriMiBo", "16:00", "17:30")])
+    first = plan.times[0]
+    assert first.hours == 1.0
+    assert (first.start, first.end) == (at(OFFICE_DAY, "16:00"), at(OFFICE_DAY, "17:00"))
+    assert plan.times[-1].hours == 7.0
+
+
+def test_vrimibo_matched_inside_longer_title():
+    plan = plan_day(OFFICE_DAY, [ev("Vrijdag VRIMIBO borrel", "16:00", "18:00")])
+    assert plan.times[0].hours == 1.0
+    assert plan.times[0].end == at(OFFICE_DAY, "17:00")
+
+
+def test_vrimibo_cap_applies_before_merge():
+    plan = plan_day(OFFICE_DAY, [ev("VriMiBo", "16:00", "17:30"), ev("Retro", "17:10", "17:40")])
+    assert [(t.hours, t.notes) for t in plan.times[:2]] == [(1.0, "VriMiBo"), (0.5, "Retro")]
+    assert plan.times[-1].hours == 6.5
+    plan = plan_day(OFFICE_DAY, [ev("VriMiBo", "16:00", "17:30"), ev("Retro", "16:30", "17:20")])
+    assert plan.times[0].notes == "VriMiBo + Retro"
+    assert plan.times[0].end == at(OFFICE_DAY, "17:20")
+
+
+def test_vrimibo_shorter_than_one_hour_unchanged():
+    plan = plan_day(OFFICE_DAY, [ev("VriMiBo", "16:00", "16:30")])
+    assert plan.times[0].hours == 0.5
+
+
+@pytest.mark.parametrize("end,hours,pause", [("17:00", 8.0, 1.0), ("16:00", 8.0, 0.0), ("13:00", 5.0, 0.0)])
+def test_voortman_pause_from_nine_hours(end, hours, pause):
+    plan = plan_day(VOORTMAN_DAY, [ev("Thomas @ Voortman", "08:00", end, VOORTMAN_DAY)])
+    t = plan.times[0]
+    assert (t.hours, t.pause) == (hours, pause)
+    assert t.end == at(VOORTMAN_DAY, end)

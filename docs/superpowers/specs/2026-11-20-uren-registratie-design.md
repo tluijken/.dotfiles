@@ -106,6 +106,9 @@ heuristiek, de bouwer kiest). Dan:
 
 - één tijdboeking op Beams2 CNC/Development met de starttijd en eindtijd van dat event,
   notitie "Thomas @ Voortman";
+- duurt het blok 9 uur of langer, dan krijgt de boeking `pause: 1.0` (lunchpauze): start en
+  einde blijven staan, `hours` = duur min 1 (08:00-17:00 wordt 8 uur met 1 uur pauze);
+  kortere blokken krijgen pauze 0;
 - twee ritten Thuis→Voortman en Voortman→Thuis, type `Business`, project Beams2 CNC,
   `billable: false`;
 - andere events op die dag negeren. Baseflow-meetings op Voortman-dagen slaat Thomas
@@ -116,7 +119,7 @@ heuristiek, de bouwer kiest). Dan:
 - *Meetings*: getimede events waarin Thomas attendee is met PARTSTAT ACCEPTED of
   TENTATIVE, of waarvan hij organizer is met minstens één andere attendee. Elke meeting
   krijgt een tijdboeking op Intern met de tijden van het event en de titel als notitie.
-  Overlappende meetings tellen één keer (de tijden samenvoegen). Niet meegenomen worden
+  Overlappende meetings tellen één keer (de tijden samenvoegen). Een meeting met "vrimibo" in de genormaliseerde titel (hoofdletterongevoelig) telt altijd 1 uur vanaf de starttijd, ongeacht het einde in de agenda; die begrenzing geldt vóór het samenvoegen. Niet meegenomen worden
   events zonder andere attendees (blokken, sport), DECLINED, NEEDS-ACTION en
   TRANSP:TRANSPARENT. NEEDS-ACTION-meetings komen wel in het rapport als "niet geboekt".
 - *Restant*: één boeking zonder tijden op Intern voor `max(0, 8 − uren aan meetings)`.

@@ -43,6 +43,7 @@ class Client:
     def __init__(self, key: str, transport=None):
         self._key = key
         self._transport = transport or self._http
+        self._customers: dict[int, int] = {}
 
     def _http(self, method, path, params, body):
         url = cfg.API_BASE + path
@@ -73,13 +74,23 @@ class Client:
                 raise ApiError(f"filter op {day.isoformat()} gaf een boeking van een andere dag of gebruiker")
         return times, trips
 
+    def _customer(self, project: int) -> dict:
+        if project not in self._customers:
+            customer = _ref(_first(self._call("GET", f"/projects/{project}")).get("customer"))
+            if customer is None:
+                raise ApiError(f"project {project} heeft geen klant")
+            self._customers[project] = customer["id"]
+        return {"id": self._customers[project]}
+
     def create_time(self, day: date, e: TimeEntry) -> int:
         body = {
             "user": {"id": cfg.USER_ID},
             "project": {"id": e.project},
+            "customer": self._customer(e.project),
             "task": {"id": e.task},
             "date": day.isoformat(),
             "hours": e.hours,
+            "pause": e.pause,
             "notes": e.notes,
             "timezone": cfg.TIMEZONE,
         }
@@ -96,6 +107,7 @@ class Client:
             "toAddress": t.to_address,
             "distance": t.distance,
             "project": {"id": t.project},
+            "customer": self._customer(t.project),
             "vehicle": {"id": cfg.VEHICLE_ID},
             "billable": False,
             "user": {"id": cfg.USER_ID},
