@@ -30,6 +30,7 @@ const FFMPEG = env("BOT_FFMPEG");
 const NAME = env("BOT_NAME");
 const REPORT_PREFIX = env("BOT_REPORT_PREFIX");
 const REPORT_CONTEXT = env("BOT_REPORT_CONTEXT");
+const REPORT_FROM_SELF = process.env.BOT_REPORT_FROM_SELF === "1";
 
 const IDLE_MS = 3 * 60 * 60 * 1000;
 const RESET = /^\s*\/?(nieuw|nieuw gesprek|reset)[\s.!]*$/i;
@@ -191,6 +192,13 @@ async function handle(state, me, ev) {
   }
 }
 
+// Reports come from a timer that posts as this bot, without a reply relation;
+// the mailbot's triage used to post as the owner, so it matches on prefix alone.
+function isReport(ev, me) {
+  if (!(ev.content?.body || "").startsWith(REPORT_PREFIX)) return false;
+  return !REPORT_FROM_SELF || (ev.sender === me && !ev.content?.["m.relates_to"]);
+}
+
 async function main() {
   fs.mkdirSync(STATE_DIR, { recursive: true });
   const state = loadState();
@@ -223,10 +231,8 @@ async function main() {
     if (sync.rooms?.invite?.[ROOM]) await api("POST", client(`/join/${enc(ROOM)}`), {});
     for (const ev of sync.rooms?.join?.[ROOM]?.timeline?.events || []) {
       if (ev.type !== "m.room.message") continue;
-      const body = ev.content?.body || "";
-      // Reports come from the timer, posted as this bot (formerly as the owner).
-      if (body.startsWith(REPORT_PREFIX)) {
-        state.pending = [...state.pending, body].slice(-3);
+      if (isReport(ev, me)) {
+        state.pending = [...state.pending, ev.content.body].slice(-3);
         continue;
       }
       if (ev.sender === OWNER) await handle(state, me, ev);

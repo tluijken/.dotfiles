@@ -9,7 +9,7 @@ let
     exec ${py}/bin/python3 ${./claude-skills/timechimp/scripts}/timechimp.py "$@"
   '';
 
-  room = "!E7Ot2mJmXLtdlyEqeY2YVymtBKAgnIbZtlxG-UQvG2g";
+  room = import ./urenbot/room.nix;
   matrix = "${pkgs.nodejs}/bin/node ${./claude-skills/slack-matrix/scripts/matrix.mjs}";
   secrets = "${config.home.homeDirectory}/.config/sops-nix/secrets";
 
@@ -45,11 +45,15 @@ in
       Description = "Book weekday hours and trips in TimeChimp";
       After = [ "sops-nix.service" "network-online.target" ];
       Wants = [ "sops-nix.service" ];
+      StartLimitIntervalSec = 3600;
+      StartLimitBurst = 4;
     };
     Service = {
       Type = "oneshot";
       Environment = "PATH=${lib.makeBinPath [ timechimp pkgs.nodejs pkgs.coreutils ]}";
       ExecStart = "${boeken}";
+      Restart = "on-failure";
+      RestartSec = "5min";
     };
   };
 
