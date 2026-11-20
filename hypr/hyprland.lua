@@ -5,7 +5,20 @@
 
 hl.monitor({ output = "DP-3",  mode = "3840x2160@60",  position = "2560x0", scale = 1.25 })
 hl.monitor({ output = "DP-1",  mode = "3840x2160@60",  position = "2560x0", scale = 1.0  })
-hl.monitor({ output = "eDP-1", mode = "3840x2400@60",  position = "0x0",    scale = 1.5  })
+-- Read on every (re)load; the lid switch binds in keybinds.lua reload the
+-- config, so the internal panel follows the lid and no workspace or window
+-- lands on a screen that is shut.
+local function lid_closed()
+  local ok, state = pcall(function()
+    local f = io.open("/proc/acpi/button/lid/LID/state")
+    if not f then return "" end
+    local s = f:read("*a")
+    f:close()
+    return s
+  end)
+  return ok and state:find("closed") ~= nil
+end
+hl.monitor({ output = "eDP-1", mode = "3840x2400@60",  position = "0x0",    scale = 1.5, disabled = lid_closed() })
 hl.monitor({ output = "",      mode = "preferred",      position = "auto",   scale = "auto" })
 
 local home = os.getenv("HOME")

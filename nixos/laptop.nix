@@ -62,8 +62,11 @@
     };
   };
 
-  # Lid close falls through to logind's default HandleLidSwitch = suspend;
-  # no hibernation.
+  # On battery a closed lid suspends (logind default), docked it is ignored
+  # (default too). On the charger it is ignored as well, so the laptop keeps
+  # serving the mail-triage timer and remote access with the lid shut and no
+  # external screen. No hibernation.
+  services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
 
   hardware.cpu.intel.updateMicrocode = true;
 

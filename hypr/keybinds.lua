@@ -117,3 +117,5 @@ hl.bind(M .. " + mouse:273", hl.dsp.window.resize(), { drag = true })
 -- keeps the two invocations from doubling up. locked so it fires while the
 -- session is locked on resume.
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(scripts .. "/relight-display.sh"), { locked = true })
+-- Lid shut: reload so hyprland.lua sees the closed lid and disables eDP-1.
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("hyprctl reload"), { locked = true })

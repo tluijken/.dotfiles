@@ -13,6 +13,10 @@
 #
 # Runs from both hypridle's after_sleep_cmd (fires on every resume) and the
 # lid-open switch bind; the lock keeps the two from running concurrently.
+# With the lid shut the panel is disabled on purpose (hyprland.lua), so there
+# is nothing to relight; reloading here would only loop.
+grep -q closed /proc/acpi/button/lid/*/state 2>/dev/null && exit 0
+
 lock=/tmp/relight-display.lock
 mkdir "$lock" 2>/dev/null || exit 0
 trap 'rmdir "$lock"' EXIT
