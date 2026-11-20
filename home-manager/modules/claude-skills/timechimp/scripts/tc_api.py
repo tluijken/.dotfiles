@@ -24,6 +24,10 @@ def to_utc(dt: datetime) -> str:
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S")
 
 
+def from_utc(text: str) -> datetime:
+    return datetime.fromisoformat(text).replace(tzinfo=UTC).astimezone(LOCAL)
+
+
 def _ref(obj):
     return {"id": obj["id"]} if obj and obj.get("id") is not None else None
 
@@ -64,6 +68,9 @@ class Client:
         flt = f"user/id eq {cfg.USER_ID} and date eq {day.isoformat()}"
         times = self._call("GET", "/times", {"$filter": flt, "$expand": "project,task"})["result"] or []
         trips = self._call("GET", "/mileages", {"$filter": flt, "$expand": "project"})["result"] or []
+        for row in times + trips:
+            if (row.get("date") or "")[:10] != day.isoformat() or (row.get("user") or {}).get("id") != cfg.USER_ID:
+                raise ApiError(f"filter op {day.isoformat()} gaf een boeking van een andere dag of gebruiker")
         return times, trips
 
     def create_time(self, day: date, e: TimeEntry) -> int:

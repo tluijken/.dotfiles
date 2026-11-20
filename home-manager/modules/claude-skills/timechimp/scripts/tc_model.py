@@ -41,3 +41,4 @@ class DayPlan:
     times: list[TimeEntry]
     trips: list[Trip]
     not_booked: list[str]
+    reason: str = ""

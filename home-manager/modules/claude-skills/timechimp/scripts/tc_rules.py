@@ -8,7 +8,8 @@ from tc_model import DayPlan, Event, TimeEntry, Trip
 
 WORK_DAY_HOURS = 8.0
 VOORTMAN_MIN_HOURS = 4.0
-FREE_WORDS = {"vakantie", "vrij", "verlof", "ziek"}
+FREE_TOKENS = {"vrij", "vrije"}
+FREE_PREFIXES = ("vakantie", "verlof", "ziek")
 
 
 def _normalise(text: str) -> str:
@@ -39,28 +40,28 @@ def _hours(delta: timedelta) -> float:
 
 
 def _is_free(event: Event) -> bool:
-    return event.all_day and any(w in event.title.lower() for w in FREE_WORDS)
-
-
-def _is_voortman_day(event: Event) -> bool:
-    if not is_voortman(event.title):
+    if not event.all_day or not (event.partstat is None or event.is_organizer):
         return False
-    return event.all_day or _hours(event.end - event.start) >= VOORTMAN_MIN_HOURS
+    tokens = re.split(r"[^a-z]+", _normalise(event.title))
+    return any(t in FREE_TOKENS or t.startswith(FREE_PREFIXES) for t in tokens if t)
 
 
-def _voortman_plan(day: date, event: Event) -> DayPlan:
-    if event.all_day:
-        entry = TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, WORK_DAY_HOURS, "Thomas @ Voortman")
+def _voortman_plan(day: date, events: list[Event]) -> DayPlan | None:
+    blocks = [(g[0].start, max(e.end for e in g))
+              for g in _merge([e for e in events if not e.all_day and is_voortman(e.title)])]
+    note = "Thomas @ Voortman"
+    if sum(_hours(end - start) for start, end in blocks) >= VOORTMAN_MIN_HOURS:
+        times = [TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, _hours(end - start), note, start, end)
+                 for start, end in blocks]
+    elif any(e.all_day and is_voortman(e.title) for e in events):
+        times = [TimeEntry(cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, WORK_DAY_HOURS, note)]
     else:
-        entry = TimeEntry(
-            cfg.VOORTMAN_PROJECT, cfg.VOORTMAN_TASK, _hours(event.end - event.start),
-            "Thomas @ Voortman", event.start, event.end,
-        )
+        return None
     trips = [
         Trip("Business", cfg.HOME, cfg.VOORTMAN, cfg.VOORTMAN_KM, cfg.VOORTMAN_PROJECT),
         Trip("Business", cfg.VOORTMAN, cfg.HOME, cfg.VOORTMAN_KM, cfg.VOORTMAN_PROJECT),
     ]
-    return DayPlan(day, "voortman", [entry], trips, [])
+    return DayPlan(day, "voortman", times, trips, [])
 
 
 def _select_meetings(events: list[Event]) -> tuple[list[Event], list[str]]:
@@ -120,9 +121,7 @@ def plan_day(day: date, events: list[Event]) -> DayPlan:
         entry = TimeEntry(cfg.HOLIDAY_PROJECT, cfg.HOLIDAY_TASK, WORK_DAY_HOURS, holiday)
         return DayPlan(day, "holiday", [entry], [], [])
     active = [e for e in events if e.partstat != "DECLINED"]
-    if any(_is_free(e) for e in active):
-        return DayPlan(day, "free", [], [], [])
-    for e in active:
-        if _is_voortman_day(e):
-            return _voortman_plan(day, e)
-    return _office_plan(day, events)
+    free = next((e for e in active if _is_free(e)), None)
+    if free:
+        return DayPlan(day, "free", [], [], [], free.title)
+    return _voortman_plan(day, active) or _office_plan(day, events)

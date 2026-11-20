@@ -87,3 +87,60 @@ def test_fetch_ics_raises_on_non_200(monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: R())
     with pytest.raises(RuntimeError):
         fetch_ics("https://example.test/x.ics")
+
+
+ME = "ATTENDEE;PARTSTAT=ACCEPTED:mailto:thomas@baseflow.com\nATTENDEE;PARTSTAT=ACCEPTED:mailto:collega@example.test\n"
+
+
+def cal(*vevents):
+    body = "".join("BEGIN:VEVENT\n" + v + "END:VEVENT\n" for v in vevents)
+    return ("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:test\n" + body + "END:VCALENDAR\n").replace("\n", "\r\n").encode()
+
+
+def test_cancelled_event_skipped():
+    ics = cal("UID:a\nSUMMARY:Klantmeeting\nSTATUS:CANCELLED\nDTSTART:20261117T090000Z\nDTEND:20261117T100000Z\n" + ME,
+              "UID:b\nSUMMARY:Sync\nSTATUS:CONFIRMED\nDTSTART:20261117T110000Z\nDTEND:20261117T120000Z\n" + ME)
+    assert [e.title for e in events_on(ics, date(2026, 11, 17))] == ["Sync"]
+
+
+def test_cancelled_recurrence_override_skipped():
+    ics = cal("UID:r\nSUMMARY:Weekly\nDTSTART:20261109T090000Z\nDTEND:20261109T100000Z\nRRULE:FREQ=WEEKLY\n" + ME,
+              "UID:r\nRECURRENCE-ID:20261116T090000Z\nSTATUS:CANCELLED\nSUMMARY:Weekly\n"
+              "DTSTART:20261116T090000Z\nDTEND:20261116T100000Z\n" + ME)
+    assert events_on(ics, date(2026, 11, 16)) == []
+    assert [e.title for e in events_on(ics, date(2026, 11, 23))] == ["Weekly"]
+
+
+def test_multi_day_timed_event_clipped_to_each_day():
+    ics = cal("UID:a\nSUMMARY:Offsite\nDTSTART:20261116T080000Z\nDTEND:20261117T160000Z\n" + ME)
+    mon = events_on(ics, date(2026, 11, 16))
+    tue = events_on(ics, date(2026, 11, 17))
+    assert [(e.start, e.end) for e in mon] == [(datetime(2026, 11, 16, 9, 0, tzinfo=AMS), datetime(2026, 11, 17, 0, 0, tzinfo=AMS))]
+    assert [(e.start, e.end) for e in tue] == [(datetime(2026, 11, 17, 0, 0, tzinfo=AMS), datetime(2026, 11, 17, 17, 0, tzinfo=AMS))]
+
+
+def test_event_crossing_midnight_split_over_both_days():
+    ics = cal("UID:a\nSUMMARY:US call\nDTSTART:20261116T220000Z\nDTEND:20261117T003000Z\n" + ME)
+    mon = events_on(ics, date(2026, 11, 16))
+    tue = events_on(ics, date(2026, 11, 17))
+    assert [(e.start, e.end) for e in mon] == [(datetime(2026, 11, 16, 23, 0, tzinfo=AMS), datetime(2026, 11, 17, 0, 0, tzinfo=AMS))]
+    assert [(e.start, e.end) for e in tue] == [(datetime(2026, 11, 17, 0, 0, tzinfo=AMS), datetime(2026, 11, 17, 1, 30, tzinfo=AMS))]
+
+
+def test_three_day_voortman_block_books_within_each_day():
+    from datetime import timedelta
+    from tc_rules import plan_day
+    ics = cal("UID:a\nSUMMARY:Thomas @ Voortman\nDTSTART:20261116T070000Z\nDTEND:20261118T160000Z\n")
+    for n in (16, 17, 18):
+        day = date(2026, 11, n)
+        plan = plan_day(day, events_on(ics, day))
+        assert plan.kind == "voortman"
+        midnight = datetime(2026, 11, n, tzinfo=AMS) + timedelta(days=1)
+        for t in plan.times:
+            assert t.start.date() == day and t.end <= midnight and t.start < t.end
+            assert t.hours <= 24
+
+
+def test_multi_day_all_day_event_on_each_day():
+    ics = cal("UID:c\nSUMMARY:Vakantie\nDTSTART;VALUE=DATE:20261118\nDTEND;VALUE=DATE:20261121\n")
+    assert [len(events_on(ics, date(2026, 11, n))) for n in (17, 18, 19, 20, 21)] == [0, 1, 1, 1, 0]

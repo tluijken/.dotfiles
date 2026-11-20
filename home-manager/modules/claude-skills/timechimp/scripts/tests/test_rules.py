@@ -139,7 +139,7 @@ def test_holiday():
 
 @pytest.mark.parametrize("title", ["Vakantie", "vrij", "VERLOF", "Ziek"])
 def test_free_day(title):
-    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True)])
+    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True, partstat=None, others=0)])
     assert plan.kind == "free"
     assert plan.times == [] and plan.trips == []
 
@@ -156,7 +156,7 @@ def test_is_voortman_rejects_voortgang():
 
 @pytest.mark.parametrize("title", ["Vrije dag", "Verlofdag", "Ziekmelding", "Vakantiedag"])
 def test_free_day_substring(title):
-    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True)])
+    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True, partstat=None, others=0)])
     assert plan.kind == "free"
 
 
@@ -171,3 +171,58 @@ def test_filtering_remainder_note_is_iso():
         ev("Tentative", "14:00", "15:00", partstat="TENTATIVE"),
     ])
     assert plan.times[-1].notes == "ISO"
+
+
+def test_free_day_keeps_title_for_report():
+    plan = plan_day(OFFICE_DAY, [ev("Vakantie Italië", None, None, all_day=True, partstat=None, others=0)])
+    assert plan.kind == "free" and plan.reason == "Vakantie Italië"
+
+
+def test_own_organized_free_event_with_attendees_frees_day():
+    plan = plan_day(OFFICE_DAY, [ev("Vrij", None, None, all_day=True, partstat="ACCEPTED", is_organizer=True)])
+    assert plan.kind == "free"
+
+
+def test_colleague_free_invite_does_not_free_day():
+    plan = plan_day(OFFICE_DAY, [ev("Jan vrij", None, None, all_day=True, partstat="NEEDS-ACTION", others=1)])
+    assert plan.kind == "office"
+
+
+@pytest.mark.parametrize("title, kind", [
+    ("Vrijdagmiddagborrel planning", "office"),
+    ("Vrijwilligersdag", "office"),
+    ("Ziek thuis", "free"),
+    ("Vrije dag (verhuizing)", "free"),
+])
+def test_free_word_only_as_token(title, kind):
+    plan = plan_day(OFFICE_DAY, [ev(title, None, None, all_day=True, partstat=None, others=0)])
+    assert plan.kind == kind
+
+
+def test_two_short_voortman_blocks_make_a_voortman_day():
+    plan = plan_day(VOORTMAN_DAY, [
+        ev("Thomas @ Voortman", "08:00", "11:30", VOORTMAN_DAY),
+        ev("Thomas @ Voortman", "12:30", "16:00", VOORTMAN_DAY),
+    ])
+    assert plan.kind == "voortman"
+    assert [(t.start, t.end, t.hours) for t in plan.times] == [
+        (at(VOORTMAN_DAY, "08:00"), at(VOORTMAN_DAY, "11:30"), 3.5),
+        (at(VOORTMAN_DAY, "12:30"), at(VOORTMAN_DAY, "16:00"), 3.5),
+    ]
+    assert all(t.project == cfg.VOORTMAN_PROJECT and t.notes == "Thomas @ Voortman" for t in plan.times)
+    assert len(plan.trips) == 2
+
+
+def test_two_four_hour_voortman_blocks_total_eight():
+    plan = plan_day(VOORTMAN_DAY, [
+        ev("Thomas @ Voortman", "08:00", "12:00", VOORTMAN_DAY),
+        ev("Thomas @Voorrman", "13:00", "17:00", VOORTMAN_DAY),
+    ])
+    assert plan.kind == "voortman"
+    assert len(plan.times) == 2 and sum(t.hours for t in plan.times) == 8.0
+    assert len(plan.trips) == 2
+
+
+def test_single_short_voortman_block_is_office_day():
+    plan = plan_day(VOORTMAN_DAY, [ev("Thomas @ Voortman", "08:00", "11:30", VOORTMAN_DAY)])
+    assert plan.kind == "office"

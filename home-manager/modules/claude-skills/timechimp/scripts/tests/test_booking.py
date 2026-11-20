@@ -1,19 +1,24 @@
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
 import tc_config as cfg
-from tc_booking import auto, book_day, format_plan
+from tc_booking import BookingFailed, auto, book_day, describe, format_plan
 from tc_model import DayPlan, TimeEntry, Trip
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TODAY = date(2026, 11, 20)
+AMS = ZoneInfo("Europe/Amsterdam")
+NOW = datetime(2026, 11, 20, 17, 30, tzinfo=AMS)
+EMPTY = b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n"
 
 
 class FakeClient:
-    def __init__(self, fail_on_create=None, fail_day_entries=False):
+    def __init__(self, fail_on_create=None, fail_day_entries=False, fail_delete=()):
+        self.fail_delete = set(fail_delete)
         self.times = {}
         self.trips = {}
         self.next_id = 1
@@ -44,9 +49,13 @@ class FakeClient:
         return self._new(self.trips, day, trip)
 
     def delete_time(self, id):
+        if id in self.fail_delete:
+            raise RuntimeError("delete failed")
         del self.times[id]
 
     def delete_trip(self, id):
+        if id in self.fail_delete:
+            raise RuntimeError("delete failed")
         del self.trips[id]
 
 
@@ -62,7 +71,7 @@ def office_plan(day):
 
 def test_book_day_rolls_back_when_third_create_fails():
     client = FakeClient(fail_on_create=3)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(BookingFailed):
         book_day(client, office_plan(date(2026, 11, 19)))
     assert client.day_entries(date(2026, 11, 19)) == ([], [])
     assert client.times == {} and client.trips == {}
@@ -89,23 +98,23 @@ def booked_days(client):
 def test_auto_books_missing_workdays_only_and_is_idempotent():
     client = seeded_client()
     ics = (FIXTURES / "attendees.ics").read_bytes()
-    report, booked = auto(client, ics, TODAY)
+    report, booked = auto(client, ics, NOW)
     assert booked
     assert booked_days(client) == [date(2026, 11, d) for d in (13, 16, 17, 18, 19, 20)]
-    second, booked_again = auto(client, ics, TODAY)
+    second, booked_again = auto(client, ics, NOW)
     assert not booked_again and second == ""
 
 
 def test_auto_propagates_day_entries_error_and_creates_nothing():
     client = FakeClient(fail_day_entries=True)
     with pytest.raises(RuntimeError):
-        auto(client, b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", TODAY)
+        auto(client, b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", NOW)
     assert client.creates == 0
 
 
 def test_report_format():
     client = seeded_client()
-    report, _ = auto(client, b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", TODAY)
+    report, _ = auto(client, b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", NOW)
     lines = report.splitlines()
     assert re.fullmatch(r"Uren \d\d-\d\d \d\d:\d\d", lines[0])
     assert "- di 17-11 kantoor: Operationele zaken / ISO 8 u, rit 68,68 km" in lines
@@ -131,7 +140,7 @@ def test_report_lists_unanswered_meetings(monkeypatch):
     plan = office_plan(date(2026, 11, 19))
     plan.not_booked = ["Sync A", "Sync B"]
     monkeypatch.setattr(tc_booking, "plan_day", lambda day, events: plan if day == date(2026, 11, 19) else DayPlan(day, "weekend", [], [], []))
-    report, booked = auto(FakeClient(), b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", TODAY)
+    report, booked = auto(FakeClient(), b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n", NOW)
     assert "Niet geboekt (geen reactie op uitnodiging): Sync A, Sync B" in report.splitlines()
 
 
@@ -140,10 +149,72 @@ def test_auto_partial_failure_reports_booked_days():
     client = FakeClient(fail_on_create=7)
     empty = b"BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n"
     with pytest.raises(PartialRun) as exc:
-        auto(client, empty, TODAY)
+        auto(client, empty, NOW)
     lines = exc.value.report.splitlines()
     assert lines[0].startswith("Uren ")
     assert any("13-11" in l for l in lines) and any("16-11" in l for l in lines)
     assert lines[-1].startswith("Mislukt: di 17-11")
     assert "boom" not in exc.value.report
     assert client.day_entries(date(2026, 11, 17)) == ([], [])
+
+
+def test_failed_day_tells_to_check_and_names_ids_not_rolled_back():
+    client = FakeClient(fail_on_create=3, fail_delete={2})
+    with pytest.raises(BookingFailed) as exc:
+        book_day(client, office_plan(date(2026, 11, 19)))
+    text = describe(exc.value)
+    assert "controleer do 19-11 in TimeChimp, mogelijk deels geboekt" in text
+    assert "rit 2" in text and "tijd 1" not in text
+    assert "boom" not in text
+    assert client.trips and not client.times
+
+
+def test_partial_run_line_tells_to_check_failed_day():
+    from tc_booking import PartialRun
+    client = FakeClient(fail_on_create=7)
+    with pytest.raises(PartialRun) as exc:
+        auto(client, EMPTY, NOW)
+    assert "controleer di 17-11 in TimeChimp, mogelijk deels geboekt" in exc.value.report.splitlines()[-1]
+
+
+def window_days(now):
+    client = FakeClient()
+    auto(client, EMPTY, now)
+    return booked_days(client)
+
+
+def test_catch_up_before_five_skips_today():
+    days = window_days(datetime(2026, 11, 17, 8, 30, tzinfo=AMS))
+    assert days == [date(2026, 11, d) for d in (10, 11, 12, 13, 16)]
+
+
+def test_catch_up_after_five_includes_today():
+    days = window_days(datetime(2026, 11, 17, 17, 30, tzinfo=AMS))
+    assert days == [date(2026, 11, d) for d in (10, 11, 12, 13, 16, 17)]
+
+
+VACATION = (
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\n"
+    "BEGIN:VEVENT\r\nUID:v\r\nSUMMARY:Vakantie\r\n"
+    "DTSTART;VALUE=DATE:20261118\r\nDTEND;VALUE=DATE:20261119\r\nEND:VEVENT\r\n"
+    "END:VCALENDAR\r\n"
+).encode()
+
+
+def test_free_day_reported_in_run_that_books():
+    client = seeded_client()
+    report, booked = auto(client, VACATION, NOW)
+    assert booked
+    lines = report.splitlines()
+    assert "- wo 18-11 vrij (Vakantie), niets geboekt" in lines
+    assert lines.index("- di 17-11 kantoor: Operationele zaken / ISO 8 u, rit 68,68 km") < lines.index("- wo 18-11 vrij (Vakantie), niets geboekt")
+    assert date(2026, 11, 18) not in booked_days(client)
+
+
+def test_only_free_and_booked_days_is_silent():
+    client = FakeClient()
+    for d in (13, 16, 17, 19, 20):
+        client.create_time(date(2026, 11, d), TimeEntry(1, 1, 8, "x"))
+    client.creates = 0
+    assert auto(client, VACATION, NOW) == ("", False)
+    assert client.creates == 0

@@ -8,10 +8,10 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import tc_config as cfg
-from tc_api import Client
+from tc_api import Client, from_utc
 from tc_booking import PartialRun, UserError, auto, book_day, describe, format_plan
 from tc_calendar import events_on, fetch_ics
-from tc_model import TimeEntry, Trip
+from tc_model import Event, TimeEntry, Trip
 from tc_rules import plan_day
 
 LOCAL = ZoneInfo(cfg.TIMEZONE)
@@ -28,9 +28,8 @@ def _client() -> Client:
 
 
 def _ics() -> bytes:
-    url = _secret("GCAL_URL_FILE", "gcal-ical-url")
     try:
-        return fetch_ics(url)
+        return fetch_ics(_secret("GCAL_URL_FILE", "gcal-ical-url"))
     except Exception:
         raise UserError("agenda ophalen mislukt") from None
 
@@ -68,10 +67,37 @@ def _plan(day: date):
     return plan_day(day, events_on(_ics(), day))
 
 
+def _event_line(e: Event) -> str:
+    when = "hele dag" if e.all_day else f"{e.start:%H:%M}-{e.end:%H:%M}"
+    status = [e.partstat or "geen uitnodiging"]
+    if e.is_organizer:
+        status.append("organisator")
+    status.append(f"{e.other_attendees} anderen")
+    if e.transparent:
+        status.append("transparant")
+    return f"agenda {when} {e.title} [{', '.join(status)}]"
+
+
+def _span_text(entry: dict) -> str:
+    if not (entry.get("start") and entry.get("end")):
+        return ""
+    return f"{from_utc(entry['start']):%H:%M}-{from_utc(entry['end']):%H:%M} "
+
+
 def cmd_day(args) -> None:
-    times, trips = _client().day_entries(parse_date(args.date))
+    day = parse_date(args.date)
+    times, trips = _client().day_entries(day)
+    try:
+        events = events_on(_ics(), day)
+    except UserError as err:
+        print(f"agenda: {err}")
+    else:
+        for e in sorted(events, key=lambda e: (not e.all_day, e.start or datetime.min.replace(tzinfo=LOCAL))):
+            print(_event_line(e))
+        if not events:
+            print("Geen agenda-items")
     for t in times:
-        print(f"tijd {t.get('id')}: {t.get('hours')} u {(t.get('project') or {}).get('name')} "
+        print(f"tijd {t.get('id')}: {_span_text(t)}{t.get('hours')} u {(t.get('project') or {}).get('name')} "
               f"[{t.get('status')}] {t.get('notes') or ''}")
     for t in trips:
         print(f"rit {t.get('id')}: {t.get('type')} {t.get('distance')} km "
@@ -98,7 +124,7 @@ def cmd_book(args) -> None:
 
 def cmd_auto(args) -> None:
     try:
-        report, booked = auto(_client(), _ics(), datetime.now(LOCAL).date())
+        report, booked = auto(_client(), _ics(), datetime.now(LOCAL))
     except PartialRun as run:
         print(run.report)
         raise
@@ -130,8 +156,17 @@ def cmd_edit(args) -> None:
     cur = client.get_time(args.id)
     raw_day = (cur.get("date") or "")[:10]
     day = date.fromisoformat(raw_day) if raw_day else datetime.now(LOCAL).date()
+    if args.hours is not None and cur.get("start") and cur.get("end"):
+        raise UserError(f"tijd {args.id} heeft een begin- en eindtijd; gebruik --start en --end in plaats van --hours")
     start, end = _span(day, args)
-    client.update_time(args.id, hours=args.hours, start=start, end=end, notes=args.notes)
+    hours = args.hours
+    if start is not None:
+        if args.hours is not None:
+            raise UserError("geef --hours of --start en --end, niet allebei")
+        if end <= start:
+            raise UserError("--end moet na --start liggen")
+        hours = round((end - start).total_seconds() / 3600, 2)
+    client.update_time(args.id, hours=hours, start=start, end=end, notes=args.notes)
     print(f"tijd {args.id} aangepast")
 
 

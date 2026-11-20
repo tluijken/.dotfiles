@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from tc_api import Client, GuardError
+from tc_api import ApiError, Client, GuardError
 from tc_model import TimeEntry, Trip
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -132,10 +132,14 @@ def test_update_time_guard():
     assert all(call[0] != "PUT" for call in stub.calls)
 
 
+def row(id, day="2026-11-19T00:00:00", user=97674):
+    return {"id": id, "date": day, "user": {"id": user}}
+
+
 def test_day_entries_filter():
-    c, stub = client({("GET", "/times"): {"result": [{"id": 1}]}, ("GET", "/mileages"): {"result": [{"id": 2}]}})
+    c, stub = client({("GET", "/times"): {"result": [row(1)]}, ("GET", "/mileages"): {"result": [row(2)]}})
     times, trips = c.day_entries(date(2026, 11, 19))
-    assert times == [{"id": 1}] and trips == [{"id": 2}]
+    assert times == [row(1)] and trips == [row(2)]
     expand = {"/times": "project,task", "/mileages": "project"}
     for _, path, params, _ in stub.calls:
         assert params["$filter"] == "user/id eq 97674 and date eq 2026-11-19"
@@ -153,3 +157,17 @@ def test_projects_search():
         {"id": 1, "name": "Beams2 CNC", "customer": "Voortman Steel", "tasks": [{"id": 116403, "name": "Support"}]}
     ]
     assert c.projects("BEAMS")[0]["id"] == 1
+
+
+def test_day_entries_rejects_row_of_other_day():
+    c, _ = client({("GET", "/times"): {"result": [row(1), row(2, day="2026-11-18T00:00:00")]},
+                   ("GET", "/mileages"): {"result": []}})
+    with pytest.raises(ApiError):
+        c.day_entries(date(2026, 11, 19))
+
+
+def test_day_entries_rejects_row_of_other_user():
+    c, _ = client({("GET", "/times"): {"result": []},
+                   ("GET", "/mileages"): {"result": [row(2, user=1)]}})
+    with pytest.raises(ApiError):
+        c.day_entries(date(2026, 11, 19))
