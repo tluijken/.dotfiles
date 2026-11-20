@@ -1,4 +1,4 @@
-// Matrix front end for Thomas's mail assistant. Listens in one room for
+// Matrix front end for Thomas's Claude assistants. Listens in one room for
 // messages from one owner, turns voice messages into text with whisper.cpp
 // and hands each message to `claude -p`. The room is one running
 // conversation (one Claude session) until it has been quiet for a while or
@@ -15,22 +15,24 @@ const env = name => {
   return v;
 };
 
-const HS = env("MAILBOT_HOMESERVER");
-const ROOM = env("MAILBOT_ROOM");
-const OWNER = env("MAILBOT_OWNER");
-const TOKEN = fs.readFileSync(env("MAILBOT_TOKEN_FILE"), "utf8").trim();
-const STATE_DIR = env("MAILBOT_STATE_DIR");
-const CLAUDE = env("MAILBOT_CLAUDE");
-const TOOLS = JSON.parse(fs.readFileSync(env("MAILBOT_ALLOWED_TOOLS_FILE"), "utf8"));
-const SYSTEM_PROMPT = fs.readFileSync(env("MAILBOT_SYSTEM_PROMPT"), "utf8");
-const WHISPER = env("MAILBOT_WHISPER");
-const WHISPER_MODEL = env("MAILBOT_WHISPER_MODEL");
-const WHISPER_PROMPT = fs.readFileSync(env("MAILBOT_WHISPER_PROMPT"), "utf8").replace(/\s+/g, " ").trim();
-const FFMPEG = env("MAILBOT_FFMPEG");
+const HS = env("BOT_HOMESERVER");
+const ROOM = env("BOT_ROOM");
+const OWNER = env("BOT_OWNER");
+const TOKEN = fs.readFileSync(env("BOT_TOKEN_FILE"), "utf8").trim();
+const STATE_DIR = env("BOT_STATE_DIR");
+const CLAUDE = env("BOT_CLAUDE");
+const TOOLS = JSON.parse(fs.readFileSync(env("BOT_ALLOWED_TOOLS_FILE"), "utf8"));
+const SYSTEM_PROMPT = fs.readFileSync(env("BOT_SYSTEM_PROMPT"), "utf8");
+const WHISPER = env("BOT_WHISPER");
+const WHISPER_MODEL = env("BOT_WHISPER_MODEL");
+const WHISPER_PROMPT = fs.readFileSync(env("BOT_WHISPER_PROMPT"), "utf8").replace(/\s+/g, " ").trim();
+const FFMPEG = env("BOT_FFMPEG");
+const NAME = env("BOT_NAME");
+const REPORT_PREFIX = env("BOT_REPORT_PREFIX");
+const REPORT_CONTEXT = env("BOT_REPORT_CONTEXT");
 
 const IDLE_MS = 3 * 60 * 60 * 1000;
 const RESET = /^\s*\/?(nieuw|nieuw gesprek|reset)[\s.!]*$/i;
-const TRIAGE_PREFIX = "Mail-triage ";
 const STATE_FILE = path.join(STATE_DIR, "state.json");
 const enc = encodeURIComponent;
 
@@ -101,7 +103,7 @@ function run(cmd, args, { timeoutMs, cwd } = {}) {
 async function transcribe(content) {
   const [server, mediaId] = content.url.replace("mxc://", "").split("/");
   const audio = await api("GET", `/_matrix/client/v1/media/download/${enc(server)}/${enc(mediaId)}`, null, { raw: true });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mailbot-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}-`));
   try {
     const input = path.join(dir, "voice");
     const wav = path.join(dir, "voice.wav");
@@ -133,7 +135,7 @@ async function askClaude(state, text, context) {
   if (!state.session || now - state.session.last > IDLE_MS) state.session = { id: null, last: now };
   const parts = [];
   if (state.pending.length) {
-    parts.push("Sinds je vorige beurt in de kamer gepost door de automatische triage:\n" + state.pending.join("\n\n"));
+    parts.push(`${REPORT_CONTEXT}\n` + state.pending.join("\n\n"));
   }
   if (context) parts.push(`Thomas reageert op dit bericht:\n${context}`);
   parts.push(`Bericht van Thomas:\n${text}`);
@@ -207,7 +209,7 @@ async function main() {
     state.since = first.next_batch;
     saveState(state);
   }
-  console.log(`mailbot ${me} listening in ${ROOM} for ${OWNER}`);
+  console.log(`${NAME} ${me} listening in ${ROOM} for ${OWNER}`);
 
   for (;;) {
     let sync;
@@ -222,8 +224,8 @@ async function main() {
     for (const ev of sync.rooms?.join?.[ROOM]?.timeline?.events || []) {
       if (ev.type !== "m.room.message") continue;
       const body = ev.content?.body || "";
-      // Triage summaries come from the timer, posted as this bot (formerly as the owner).
-      if (body.startsWith(TRIAGE_PREFIX)) {
+      // Reports come from the timer, posted as this bot (formerly as the owner).
+      if (body.startsWith(REPORT_PREFIX)) {
         state.pending = [...state.pending, body].slice(-3);
         continue;
       }
