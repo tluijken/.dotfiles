@@ -9,6 +9,7 @@
     [ ./virtualization.nix
       ./audio.nix
       ./laptop.nix
+      ./remote-unlock.nix
     ];
 
   # Bootloader.
