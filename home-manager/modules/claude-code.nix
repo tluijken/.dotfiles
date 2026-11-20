@@ -26,6 +26,7 @@ in
     };
     skills = {
       nixos = ./claude-skills/nixos;
+      slack-matrix = ./claude-skills/slack-matrix;
     };
     mcpServers = {
       nixos = {
