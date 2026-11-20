@@ -7,6 +7,11 @@
     alsa-utils   # amixer for setting hardware mic gain
   ];
 
+  # LSP clipper/limiter for mixing in Scythe, linked as CLAP only: Scythe's LV2 scan hangs
+  # on the lsp-plugins LV2 bundle, and installing the package into the profile would put
+  # that bundle in /etc/profiles/per-user/<user>/lib/lv2, which Scythe scans.
+  home.file.".clap/lsp-plugins.clap".source = "${pkgs.lsp-plugins}/lib/clap/lsp-plugins.clap";
+
   # The rt715 SoundWire mic codec starts with near-zero ADC gain on the XPS 17 9700.
   # PipeWire's software volume can't compensate — we must set the hardware control directly.
   systemd.user.services.rt715-mic-gain = {
