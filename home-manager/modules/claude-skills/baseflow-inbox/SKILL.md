@@ -26,15 +26,27 @@ baseflow-mail <command>
 | `rules UID...` | the first standing rule that matches each mail, or `no rule` |
 | `rule-forward UID` | forward UID as its matching `forward`/`forward_keep` rule says (target and folder from the rule) |
 | `answered [UID...]` | INBOX mails Thomas already replied to (a later mail of his in the same Gmail thread) |
-| `draft UID [all]` | save a reply to UID in Drafts, body from stdin; `all` keeps To/Cc in the thread |
-| `compose TO SUBJECT [CC]` | save a new mail in Drafts, body from stdin |
-| `forward UID TO [DEST]` | forward with attachments (optional note on stdin), then move to DEST if given |
+| `contacts NAME` | addresses that go with a name in his mail, most frequent first |
+| `draft UID [all]` | save a reply to UID in Drafts, body from stdin; `all` keeps To/Cc in the thread; prints the draft UID |
+| `compose TO SUBJECT [CC]` | save a new mail in Drafts, body from stdin; prints the draft UID |
+| `forward-draft UID TO [CC]` | save a forward of UID with its attachments in Drafts (optional note on stdin) |
+| `show-draft UID` | recipients, subject and text of a draft |
+| `send-draft UID` | send that draft exactly as saved, then remove it from Drafts |
+| `discard-draft UID` | delete a draft |
+| `forward UID TO [DEST]` | forward with attachments right away (optional note on stdin), then move to DEST if given |
 | `send TO SUBJECT [CC]` | send a new mail right away, body from stdin |
 
-Every mail these commands write ends with Thomas's Thunderbird signature (HTML
-with the Baseflow logo, plus a plain-text version), and replies quote the
-original below it. Write only the message itself on stdin: no greeting line
-at the end, no name, no signature. Plain paragraphs separated by blank lines.
+Replies and forwards quote the original below the text. The closing depends
+on the recipients:
+
+- **External** (anyone outside @baseflow.com in To or Cc): the commands add
+  Thomas's Thunderbird signature, which already opens with "Met hartelijke
+  groet / With kind regards". End the text without any closing or name.
+- **Only colleagues** (everyone @baseflow.com): no signature is added. End the
+  text with his own short closing, usually "Groetjes," and "Thomas" on two
+  lines.
+
+Plain paragraphs separated by blank lines on stdin; no markdown.
 
 Never print the secret. Read bodies (`show`) before deciding on anything that
 is not obvious from sender and subject.
@@ -43,9 +55,62 @@ is not obvious from sender and subject.
 
 Write replies in the language of the mail, then save them with `draft`
 (`draft UID all` when Cc recipients should stay in the thread). New mails go
-through `compose`. Thomas reviews and sends drafts himself from Gmail. Use
-`send` only when Thomas explicitly asks to send rather than draft, and show
-him the text first unless he dictated it.
+through `compose`, forwards with attachments through `forward-draft`. Look up
+addresses with `contacts`. Thomas reviews drafts before they go out: send one
+with `send-draft` only after he has seen it and said to send. Use `send` and
+`forward` only when Thomas explicitly asks to send right away, and show him
+the text first unless he dictated it.
+
+## Writing style
+
+Write as Thomas writes; drawn from his own sent mail (2026). He is Head of
+Operations at Baseflow: friendly, pragmatic and open, direct without being
+curt. He takes people along in his reasoning, names friction honestly but
+diplomatically, and gives credit to his team.
+
+- Greeting: "Hi <naam>," by default, also to external contacts. "Hey"/"Hoi"
+  with colleagues he knows well. "Goedemorgen/Goedemiddag/Goedenavond
+  <naam>," for a first contact or a weightier mail, matching the time of
+  day. Groups: "Goedemorgen mannen," / "Hi Rolf, Rick en Paul," /
+  "Goedemiddag allemaal". "Beste" only for formal or legal matters.
+- Always "je/jij", never "u", including external contacts. Baseflow is "we".
+- Open with the reason in the first sentence, with some personal context
+  when it helps: "Ik stuur je even een mail omdat ...", "Zoals beloofd leg ik
+  hierbij vast wat we hebben besproken.", "Excuus voor de late reactie, ik
+  zat een weekje in Denemarken."
+- Short mails are 2 to 4 sentences. Longer ones go per point, with a short
+  heading or number per point ("Hieronder onze reactie per punt."), and
+  dates or options as a list.
+- Words he uses: "even", "inmiddels", "volgens mij", "wellicht", "Echter,"
+  at the start of a sentence, "Mocht ...", "het e.e.a.", "m.b.t.", "t.a.v.",
+  "i.p.v.". English tech words stay English (workaround, roadmap,
+  ownership). Questions are concrete: "Kun jij ...?", "Zou jij ... willen?"
+- Firm when needed: facts, consequence, and a reasonable alternative.
+- A smiley (":)") only with people he knows, and rarely.
+- Before the closing, a call to action or a warm line: "Ik hoor het graag
+  van je.", "Alvast bedankt!", "Tot dan!", "Goed weekend en tot maandag!",
+  "Fijne avond!"
+- Don't copy his typos, and don't overdo the mannerisms: one or two per mail.
+
+Example, external:
+
+    Hi Lars,
+
+    Inmiddels draait het e.e.a. op het acceptatie cluster. Echter, we lopen
+    nog tegen CORS issues aan bij het benaderen van de S3 buckets. Kunnen
+    jullie portal.dev.twinspot.com als toegestaan domein toevoegen?
+
+    Ik hoor het graag van je.
+
+Example, colleague:
+
+    Hey Danny,
+
+    Ja, dat is een goed idee, zeker als dit publiek materiaal wordt.
+    Thanks voor het meedenken.
+
+    Groetjes,
+    Thomas
 
 ## Buckets
 

@@ -109,17 +109,30 @@ def quote_of(orig):
     return plain, rich_quote
 
 
-def build(text, quote=None):
-    """Plain text plus HTML with the Thunderbird signature and its logo as an inline part."""
-    plain = f"{text.strip()}\n\n{config('signature.txt').strip()}\n".lstrip()
-    rich = f'<div style="font-family: sans-serif, Arial;">{text_to_html(text)}</div>\n{config("signature.html")}'
+def internal(*recipients):
+    """True when every recipient is a colleague on Thomas's own domain."""
+    addrs = [a.lower() for _, a in getaddresses([str(r) for r in recipients if r]) if a]
+    domain = "@" + USER.split("@")[1].lower()
+    return bool(addrs) and all(a.endswith(domain) for a in addrs)
+
+
+def build(text, quote=None, recipients=()):
+    """Plain text plus HTML. External mail gets the Thunderbird signature with its logo
+    as an inline part; mail to colleagues only carries the short closing in the text."""
+    short = internal(*recipients)
+    signature_txt = "" if short else config("signature.txt").strip()
+    plain = f"{text.strip()}\n\n{signature_txt}".strip() + "\n"
+    rich = f'<div style="font-family: sans-serif, Arial;">{text_to_html(text)}</div>\n'
+    if not short:
+        rich += config("signature.html")
     if quote:
         plain += "\n" + quote[0] + "\n"
         rich += quote[1]
     msg = EmailMessage()
     msg.set_content(plain)
     msg.add_alternative(f"<html><body>{rich}</body></html>", subtype="html")
-    msg.get_payload()[1].add_related(config("logo-dark.png", "rb"), "image", "png", cid="<baseflow-logo>", filename="baseflow.png", disposition="inline")
+    if not short:
+        msg.get_payload()[1].add_related(config("logo-dark.png", "rb"), "image", "png", cid="<baseflow-logo>", filename="baseflow.png", disposition="inline")
     return msg
 
 
@@ -139,6 +152,8 @@ def save_draft(msg):
     typ, data = m.append(f'"{DRAFTS}"', r"(\Draft)", imaplib.Time2Internaldate(time.time()), msg.as_bytes(policy=email.policy.SMTP))
     if typ != "OK":
         sys.exit(f"saving draft failed: {data}")
+    uid = re.search(rb"APPENDUID \d+ (\d+)", data[0] or b"")
+    return uid.group(1).decode() if uid else "?"
 
 
 def smtp_send(msg):
@@ -183,28 +198,69 @@ def cmd_move(dest, *uids):
     print(dest, m.uid("MOVE", ",".join(uids), f'"{dest}"'))
 
 
+def build_forward(orig, to, cc=None, note=""):
+    fwd = build(note, quote_of(orig), (to, cc))
+    address_headers(fwd, to, cc, subject="Fwd: " + dec(orig["Subject"]))
+    attached = []
+    for part in orig.iter_attachments():
+        if not part.get_filename():
+            continue
+        # Logos and images embedded in the sender's signature, not real attachments.
+        if part.get_content_disposition() == "inline" and part["Content-ID"]:
+            continue
+        maintype, subtype = part.get_content_type().split("/", 1)
+        fwd.add_attachment(part.get_payload(decode=True), maintype=maintype, subtype=subtype, filename=part.get_filename())
+        attached.append(part.get_filename())
+    return fwd, attached
+
+
 def cmd_forward(uid, to, dest=None, note=None):
     m = connect(readonly=False)
     orig = fetch(m, uid)
     if note is None:
         note = "" if sys.stdin.isatty() else sys.stdin.read()
-    fwd = build(note, quote_of(orig))
-    address_headers(fwd, to, subject="Fwd: " + dec(orig["Subject"]))
-    attached = 0
-    for part in orig.iter_attachments():
-        if not part.get_filename():
-            continue
-        maintype, subtype = part.get_content_type().split("/", 1)
-        fwd.add_attachment(part.get_payload(decode=True), maintype=maintype, subtype=subtype, filename=part.get_filename())
-        attached += 1
+    fwd, attached = build_forward(orig, to, note=note)
     smtp_send(fwd)
-    print(f"forwarded {dec(orig['Subject'])!r} with {attached} attachment(s) to {to}")
+    print(f"forwarded {dec(orig['Subject'])!r} with {len(attached)} attachment(s) to {to}")
     if dest:
         print(dest, m.uid("MOVE", uid, f'"{dest}"'))
 
 
+def cmd_forward_draft(uid, to, cc=None):
+    orig = fetch(connect(), uid)
+    note = "" if sys.stdin.isatty() else sys.stdin.read()
+    fwd, attached = build_forward(orig, to, cc, note)
+    draft = save_draft(fwd)
+    print(f"draft {draft} {fwd['Subject']!r} to {to}" + (f" (cc {cc})" if cc else "")
+          + f" with attachments {attached} saved in {DRAFTS}")
+
+
+def cmd_contacts(name):
+    """Addresses that go with a name in Thomas's mail of the last two years, most frequent first."""
+    m = connect("[Gmail]/All Mail")
+    query = f'"from:{name} OR to:{name} OR cc:{name} newer_than:2y"'
+    uids = m.uid("search", None, "X-GM-RAW", query)[1][0].split()[-300:]
+    counts = {}
+    needle = name.lower()
+    for i in range(0, len(uids), 100):
+        resp = m.uid("fetch", b",".join(uids[i : i + 100]), "(BODY.PEEK[HEADER.FIELDS (FROM TO CC)])")[1]
+        for item in resp:
+            if not isinstance(item, tuple):
+                continue
+            h = email.message_from_bytes(item[1])
+            for n, a in getaddresses([dec(h["From"]), dec(h["To"]), dec(h["Cc"])]):
+                if a and (needle in n.lower() or needle in a.lower()) and a.lower() != USER.lower():
+                    key = a.lower()
+                    best = counts.get(key, (0, n))
+                    counts[key] = (best[0] + 1, best[1] or n)
+    for addr, (count, n) in sorted(counts.items(), key=lambda kv: -kv[1][0])[:10]:
+        print(f"{count:4} | {n} <{addr}>")
+    if not counts:
+        print(f"no address found for {name!r}")
+
+
 def cmd_send(to, subject, cc=None):
-    msg = build(sys.stdin.read())
+    msg = build(sys.stdin.read(), recipients=(to, cc))
     address_headers(msg, to, cc, subject)
     smtp_send(msg)
     print(f"sent {subject!r} to {to}" + (f" (cc {cc})" if cc else ""))
@@ -226,20 +282,20 @@ def reply_headers(orig, mode):
 def cmd_draft(uid, mode="sender"):
     orig = fetch(connect(), uid)
     to, cc, subject = reply_headers(orig, mode)
-    msg = build(sys.stdin.read(), quote_of(orig))
+    msg = build(sys.stdin.read(), quote_of(orig), (to, cc))
     address_headers(msg, to, cc, subject)
     if orig["Message-ID"]:
         msg["In-Reply-To"] = orig["Message-ID"]
         msg["References"] = f"{orig['References'] or ''} {orig['Message-ID']}".strip()
-    save_draft(msg)
-    print(f"draft {subject!r} to {dec(to)}" + (f" (cc {dec(cc)})" if cc else "") + f" saved in {DRAFTS}")
+    uid = save_draft(msg)
+    print(f"draft {uid} {subject!r} to {dec(to)}" + (f" (cc {dec(cc)})" if cc else "") + f" saved in {DRAFTS}")
 
 
 def cmd_compose(to, subject, cc=None):
-    msg = build(sys.stdin.read())
+    msg = build(sys.stdin.read(), recipients=(to, cc))
     address_headers(msg, to, cc, subject)
-    save_draft(msg)
-    print(f"draft {subject!r} to {to}" + (f" (cc {cc})" if cc else "") + f" saved in {DRAFTS}")
+    uid = save_draft(msg)
+    print(f"draft {uid} {subject!r} to {to}" + (f" (cc {cc})" if cc else "") + f" saved in {DRAFTS}")
 
 
 FORWARD_SUBJECT = re.compile(r"(?i)^\s*(fwd?|fw|doorst|wg)\s*:")
@@ -264,6 +320,36 @@ def thread_headers(m, uids, fields):
 
 def addresses(*values):
     return {a.lower() for _, a in getaddresses([str(v) for v in values if v]) if a}
+
+
+def cmd_show_draft(uid):
+    m = connect(DRAFTS)
+    msg = fetch(m, uid)
+    print(f"===== draft {uid} | to={dec(msg['To'])} cc={dec(msg['Cc'])} | {dec(msg['Subject'])}")
+    body = msg.get_body(preferencelist=("plain",))
+    print(body.get_content() if body else "")
+
+
+def cmd_send_draft(uid):
+    """Send draft UID exactly as saved, then drop it from Drafts; Gmail files the sent copy."""
+    m = connect(DRAFTS, readonly=False)
+    msg = fetch(m, uid)
+    if not msg["To"]:
+        sys.exit(f"draft {uid} has no recipient")
+    del msg["Date"]
+    msg["Date"] = formatdate(localtime=True)
+    smtp_send(msg)
+    m.uid("STORE", uid, "+FLAGS", r"(\Deleted)")
+    m.expunge()
+    print(f"sent draft {uid} {dec(msg['Subject'])!r} to {dec(msg['To'])}" + (f" (cc {dec(msg['Cc'])})" if msg["Cc"] else ""))
+
+
+def cmd_discard_draft(uid):
+    m = connect(DRAFTS, readonly=False)
+    subject = dec(fetch(m, uid)["Subject"])
+    m.uid("STORE", uid, "+FLAGS", r"(\Deleted)")
+    m.expunge()
+    print(f"discarded draft {uid} {subject!r}")
 
 
 def cmd_answered(*uids):
@@ -348,6 +434,11 @@ COMMANDS = {
     "forward": cmd_forward,
     "send": cmd_send,
     "draft": cmd_draft,
+    "show-draft": cmd_show_draft,
+    "send-draft": cmd_send_draft,
+    "forward-draft": cmd_forward_draft,
+    "contacts": cmd_contacts,
+    "discard-draft": cmd_discard_draft,
     "compose": cmd_compose,
 }
 
@@ -355,7 +446,8 @@ USAGE = (
     "usage: mail.py folders | list [FOLDER] | show LIMIT UID... | move DEST UID... | answered [UID...]\n"
     "       | rules UID... | rule-forward UID\n"
     "       | forward UID TO [DEST] [< note] | send TO SUBJECT [CC] < body\n"
-    "       | draft UID [all] < body | compose TO SUBJECT [CC] < body"
+    "       | draft UID [all] < body | compose TO SUBJECT [CC] < body | show-draft UID | send-draft UID | discard-draft UID\n"
+    "       | forward-draft UID TO [CC] [< note] | contacts NAME"
 )
 
 if __name__ == "__main__":

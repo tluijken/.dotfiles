@@ -9,29 +9,7 @@ let
   room = "!8oxOJp3FhzuNutqJtfEkrPcmdAmOWspdnkdZ4A2M3L0";
   matrix = "${pkgs.nodejs}/bin/node ${./claude-skills/slack-matrix/scripts/matrix.mjs}";
 
-  # Unattended runs read untrusted mail, so they get only what triage needs:
-  # reading and moving mail, forwarding by standing rule (rule-forward takes
-  # the target from the rule, never from the agent) and filing Jira tickets.
-  # No free send, forward or draft, no shell beyond baseflow-mail, no file
-  # access. dontAsk denies
-  # everything else instead of waiting for a prompt nobody answers.
-  allowedTools = [
-    "Skill(baseflow-inbox)"
-    "Bash(baseflow-mail folders)"
-    "Bash(baseflow-mail list:*)"
-    "Bash(baseflow-mail show:*)"
-    "Bash(baseflow-mail move:*)"
-    "Bash(baseflow-mail answered:*)"
-    "Bash(baseflow-mail rules:*)"
-    "Bash(baseflow-mail rule-forward:*)"
-    "mcp__claude_ai_Atlassian__getAccessibleAtlassianResources"
-    "mcp__claude_ai_Atlassian__searchJiraIssuesUsingJql"
-    "mcp__claude_ai_Atlassian__getJiraIssue"
-    "mcp__claude_ai_Atlassian__lookupJiraAccountId"
-    "mcp__claude_ai_Atlassian__getJiraProjectIssueTypesMetadata"
-    "mcp__claude_ai_Atlassian__createJiraIssue"
-    "mcp__claude_ai_Atlassian__addCommentToJiraIssue"
-  ];
+  allowedTools = (import ./mail-tools.nix).triage;
 
   prompt = ''
     Run the baseflow-inbox skill: triage Thomas's INBOX now. This is an
@@ -46,12 +24,26 @@ let
       subscription), do not create that ticket: leave the mail in INBOX and
       list it.
 
-    Your final message is posted as-is to Thomas's Matrix room, so it must be
-    only the report, in Dutch, plain text, short. Report what you trashed,
-    archived, forwarded and ticketed in this run, and the mails left in INBOX that need
-    Thomas and arrived after @LAST_RUN@ (older ones he has already seen).
-    If this run moved or forwarded nothing, created or updated no ticket, and no such
-    new mail needs Thomas, reply with exactly NIETS_TE_MELDEN.
+    Your final message must start with two lines:
+      ACTIES: N    the mails you trashed, archived or forwarded plus the
+                   tickets you created or commented on in this run
+      DRINGEND: M  the mails that arrived after @LAST_RUN@ and cannot wait
+                   for Thomas's next look at his mail
+    Nothing else goes on those lines.
+
+    Urgent means: a security alert he does not obviously expect (new login,
+    new device, password or permission change, suspicious activity, breach),
+    a deadline or required action within two working days, a failed payment
+    or a service about to be suspended, a production incident or outage, or a
+    customer escalating. Everything else is not urgent, however important.
+
+    The rest of the message is the report, posted as-is to Thomas's Matrix
+    room only when N or M is above 0: Dutch, plain text, no markdown, short.
+    Start with the urgent mails, each with what Thomas has to do and by when.
+    Then list what you trashed, archived (with folder), forwarded and
+    ticketed; leave out every category that is empty and never write that
+    nothing happened. End with the other mails in INBOX that need Thomas and
+    arrived after @LAST_RUN@, if any.
   '';
 
   triage = pkgs.writeShellScript "mail-triage" ''
@@ -63,6 +55,9 @@ let
     started=$(date '+%Y-%m-%d %H:%M %Z')
     prompt=${lib.escapeShellArg prompt}
     prompt=''${prompt//@LAST_RUN@/$last}
+    # Post as the mail bot once it exists, so the summary notifies Thomas.
+    bot="${config.home.homeDirectory}/.config/sops-nix/secrets/matrix-mailbot"
+    [ -r "$bot" ] && export MATRIX_TOKEN_FILE="$bot"
 
     if out=$(${pkgs-unstable.claude-code}/bin/claude -p "$prompt" \
         --model sonnet \
@@ -71,8 +66,15 @@ let
         --output-format text \
         --allowedTools ${lib.escapeShellArgs allowedTools} 2>"$state/stderr.log"); then
       echo "$started" > last-run
-      if [ "$(printf '%s' "$out" | tr -d '[:space:]')" != "NIETS_TE_MELDEN" ]; then
-        printf 'Mail-triage %s\n\n%s\n' "$started" "$out" | ${matrix} send '${room}'
+      # The script, not the model, decides whether to post: only runs that
+      # did something or found something urgent. Without readable counts it
+      # posts anyway.
+      count() { printf '%s\n' "$out" | sed -n "s/^[[:space:]]*$1:[[:space:]]*\([0-9][0-9]*\).*/\1/p" | head -n1; }
+      actions=$(count ACTIES)
+      urgent=$(count DRINGEND)
+      report=$(printf '%s\n' "$out" | sed -E '/^[[:space:]]*(ACTIES|DRINGEND):/d' | sed '/./,$!d')
+      if [ -z "$actions" ] || [ -z "$urgent" ] || [ "$actions" -gt 0 ] || [ "$urgent" -gt 0 ]; then
+        printf 'Mail-triage %s\n\n%s\n' "$started" "$report" | ${matrix} send '${room}'
       fi
     else
       printf 'Mail-triage %s mislukt:\n%s\n' "$started" "$(tail -n 20 "$state/stderr.log")" | ${matrix} send '${room}'

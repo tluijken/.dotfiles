@@ -3,7 +3,7 @@ import os from "os";
 import crypto from "crypto";
 
 const HS = "https://chat.luijken.dev";
-const TOKEN_FILE = `${os.homedir()}/.config/sops-nix/secrets/matrix-werk`;
+const TOKEN_FILE = process.env.MATRIX_TOKEN_FILE || `${os.homedir()}/.config/sops-nix/secrets/matrix-werk`;
 const token = fs.readFileSync(TOKEN_FILE, "utf8").trim();
 
 async function api(method, path, body) {
