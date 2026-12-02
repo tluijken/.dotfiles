@@ -3,9 +3,11 @@
 A round runs unattended a few times a day; nobody answers questions during
 it. Everything that needs Thomas goes into the report.
 
-1. **Check the browser.** Open marktplaats.nl in the Marktplaats Chrome
-   profile. Not reachable or logged out: report `BROWSER: ...` and stop the
-   round.
+1. **Check the browser.** Open marktplaats.nl. Not reachable: report
+   `BROWSER: niet bereikbaar` and stop the round. Logged out: report
+   `BROWSER: uitgelogd`, skip steps 3 and 5 and the approaching in step 4,
+   and report good new listings as `VOORSTEL` instead; searching needs no
+   login.
 2. **Read the searches.** Every file in `~/.local/state/marktplaats/zoekopdrachten/`
    with status `actief`.
 3. **Messages.** Open the Marktplaats inbox and go through conversations with
