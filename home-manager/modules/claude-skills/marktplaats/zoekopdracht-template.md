@@ -21,6 +21,7 @@ Laatste ronde: <datum tijd>
 ## Kandidaten
 
 ### <titel> - <plaats> - vraagprijs <x>
+Platform: Marktplaats | Facebook
 Link: <url>
 Verkoper: <naam>, lid sinds <jaar>, <reviews>
 Status: gevonden | voorgesteld | benaderd | in onderhandeling | deal klaar | afgewezen | verkocht

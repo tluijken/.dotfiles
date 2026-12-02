@@ -18,7 +18,7 @@ expensive: pickup). Ask only when the size or price class is unclear.
 
 Combine these sources and note each figure with its source in the search file:
 
-- **Marktplaats asking prices**: search for the exact model and look at
+- **Marktplaats and Facebook Marketplace asking prices**: search for the exact model and look at
   15 to 30 listings. Asking prices are not selling prices; listings that
   stay online for weeks are priced too high. Note the low, the median and
   what the cheap ones lack (damage, no box, older version).

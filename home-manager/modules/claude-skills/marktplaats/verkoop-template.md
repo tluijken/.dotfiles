@@ -3,7 +3,7 @@
 Status: concept | online | in onderhandeling | deal klaar | verkocht | offline
 Gestart: <datum>
 Online sinds: <datum>
-Link: <url van de advertentie>
+Links: Marktplaats <url>, Facebook <url>
 Laatste ronde: <datum tijd>
 
 ## Product

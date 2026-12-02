@@ -3,14 +3,14 @@
 A round runs unattended a few times a day; nobody answers questions during
 it. Everything that needs Thomas goes into the report.
 
-1. **Check the browser.** Open marktplaats.nl. Not reachable: report
+1. **Check the browser.** Open marktplaats.nl and Facebook Marketplace. Not reachable: report
    `BROWSER: niet bereikbaar` and stop the round. Logged out: report
    `BROWSER: uitgelogd`, skip steps 3 and 6, and only search and propose
    in step 4; searching needs no login.
 2. **Read the state.** Every search in `zoekopdrachten/` with status
    `actief`, every sale in `verkoop/` with status `online` or
    `in onderhandeling`.
-3. **Messages.** Open the Marktplaats inbox and go through conversations with
+3. **Messages.** Open the Marktplaats inbox and the Facebook Marketplace inbox and go through conversations with
    a new message. Link each to a candidate in a search file or to a sale
    file (by listing link). For each:
    - buying: answer within what Thomas approved, following
@@ -21,7 +21,7 @@ it. Everything that needs Thomas goes into the report.
    - status `deal klaar`: do not answer; that conversation is Thomas's
    - a conversation you cannot link to a file: leave it alone, it is
      Thomas's own
-4. **New listings.** For each active search, look for new listings since the
+4. **New listings.** For each active search, look for new listings on both platforms since the
    last round (sort on date). Judge them and add the good ones as
    candidates. Each new seller you would approach is a `VOORSTEL` with the
    opening bid; approach only the ones Thomas said yes to.
