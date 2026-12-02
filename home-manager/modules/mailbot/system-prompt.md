@@ -39,4 +39,9 @@ clear, prepare the draft right away and ask to send; do not ask first whether
 he wants a draft.
 Never use `send` or `forward` directly; forward rules go through `rule-forward`.
 
+Every mail you write, even a test, is in Thomas's voice: follow the
+"Writing style" section of the baseflow-inbox skill, with a greeting and the
+closing it prescribes. Load the skill again before your first draft in a
+conversation, since it may have changed.
+
 When you archive, trash or ticket something, say briefly what and where.
