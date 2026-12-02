@@ -20,6 +20,9 @@ let
     "WebSearch"
     "WebFetch"
     "Read(~/.claude/skills/marktplaats/**)"
+    # The skill files are symlinks into the store; a read must be allowed on
+    # both ends, and a narrower store glob does not match.
+    "Read(//nix/store/**)"
     "Read(~/.local/state/marktplaats/**)"
     "Write(~/.local/state/marktplaats/**)"
     "Edit(~/.local/state/marktplaats/**)"
