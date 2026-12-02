@@ -66,6 +66,7 @@ let
         --output-format text \
         --allowedTools ${lib.escapeShellArgs allowedTools} 2>"$state/stderr.log"); then
       echo "$started" > last-run
+      printf '===== %s\n%s\n\n' "$started" "$out" >> runs.log
       # The script, not the model, decides whether to post: only runs that
       # did something or found something urgent. Without readable counts it
       # posts anyway.
@@ -93,7 +94,7 @@ in
     };
     Service = {
       Type = "oneshot";
-      Environment = "PATH=${lib.makeBinPath [ baseflowMail pkgs.coreutils pkgs.bash ]}";
+      Environment = "PATH=${lib.makeBinPath [ baseflowMail pkgs.coreutils pkgs.bash pkgs.gnused ]}";
       ExecStart = "${triage}";
       TimeoutStartSec = "20min";
     };
