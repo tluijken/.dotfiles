@@ -58,8 +58,9 @@ in Chrome.
 
 Thomas's standing rule, unless the search file says otherwise:
 - **Small and not expensive** (fits in a parcel, up to about 150 euro):
-  pickup when the seller is within 20 km (the distance Marktplaats shows),
-  otherwise shipping, with shipping costs for Thomas.
+  pickup when the seller is within 20 km, otherwise shipping, with shipping
+  costs for Thomas. Where he lives is in `~/.local/state/marktplaats/thuis.md`;
+  set it as the location when searching so Marktplaats shows distances.
 - **Large or expensive** (does not fit in a parcel, or above about 150
   euro): pickup, whatever the distance; he wants to see it first.
 - Doubt about the size or the price class: ask Thomas, do not guess.
