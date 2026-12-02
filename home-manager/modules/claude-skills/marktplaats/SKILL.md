@@ -59,6 +59,10 @@ still search and judge listings, but not message, bid or place ads: report
 `BROWSER: uitgelogd`. Never try to log in yourself: Thomas logs in by hand
 in Chrome.
 
+Work in as few tabs as possible, and before your final answer close every
+tab you opened, also when the run stops early or fails halfway. Leave one
+tab open so Chrome stays running.
+
 ## Delivery when buying
 
 Thomas's standing rule, unless the search file says otherwise:
