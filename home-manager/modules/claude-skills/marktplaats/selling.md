@@ -56,9 +56,12 @@ option, never arranged privately.
      prevents discussion at pickup
   3. what is included
   4. key specs a buyer of this product cares about
-  5. pickup in <town> and/or shipping; "Betaling bij ophalen."
-  No address, no phone number, no "geen tijdverspillers" or other
-  unfriendly lines.
+  5. the delivery Thomas chose
+  No address, no phone number, no story about why he sells it, no
+  "geen tijdverspillers" or other unfriendly lines. Run the humanizer skill
+  over title and description before you show them to Thomas; the ad should
+  read like a person wrote it in a few minutes. Messages to buyers follow
+  the rules in [negotiate.md](negotiate.md).
 
 ## 6. Approval and placing
 

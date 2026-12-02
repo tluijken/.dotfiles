@@ -10,6 +10,10 @@ What does he want to achieve with it, which specs matter, which do not? If
 the request is vague ("een goede koptelefoon"), name the 2 or 3 assumptions
 you make in the proposal instead of asking first.
 
+Never assume delivery. When Thomas did not say whether he wants it shipped
+or picks it up (and from how far), ask it in the proposal and record his
+answer under `Wens`.
+
 ## 2. Market price
 
 Combine these sources and note each figure with its source in the search file:
@@ -66,5 +70,5 @@ Alternatieven:
 
 Let op: <de belangrijkste valkuil>
 
-Akkoord met maximaal <x>? Of wil je liever een alternatief?
+Akkoord met maximaal <x>? En verzenden of ophalen (tot hoe ver)?
 ```

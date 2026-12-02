@@ -16,6 +16,9 @@ let
   # the agent gets the browser, web research and its own state, nothing else.
   tools = [
     "Skill(marktplaats)"
+    "Skill(humanizer)"
+    "Read(~/.claude/skills/humanizer/**)"
+    "Read(~/.agents/skills/humanizer/**)"
     "mcp__claude-in-chrome"
     "WebSearch"
     "WebFetch"
