@@ -44,7 +44,8 @@ on the recipients:
   groet / With kind regards". End the text without any closing or name.
 - **Only colleagues** (everyone @baseflow.com): no signature is added. End the
   text with his own short closing, usually "Groetjes," and "Thomas" on two
-  lines.
+  lines; when the text does not end with "Thomas", the commands append
+  "Groetjes,\nThomas" themselves.
 
 Plain paragraphs separated by blank lines on stdin; no markdown.
 

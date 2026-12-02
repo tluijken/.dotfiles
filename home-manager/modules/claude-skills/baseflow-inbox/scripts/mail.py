@@ -120,6 +120,11 @@ def build(text, quote=None, recipients=()):
     """Plain text plus HTML. External mail gets the Thunderbird signature with its logo
     as an inline part; mail to colleagues only carries the short closing in the text."""
     short = internal(*recipients)
+    if short:
+        name = (parseaddr(FROM)[0].split() or [""])[0]
+        lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
+        if name and not (lines and lines[-1] == name):
+            text = f"{text.strip()}\n\nGroetjes,\n{name}"
     signature_txt = "" if short else config("signature.txt").strip()
     plain = f"{text.strip()}\n\n{signature_txt}".strip() + "\n"
     rich = f'<div style="font-family: sans-serif, Arial;">{text_to_html(text)}</div>\n'
