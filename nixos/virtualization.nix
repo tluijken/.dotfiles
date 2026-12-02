@@ -41,6 +41,10 @@
   };
   services.spice-vdagentd.enable = true;
 
+  # Builds the Patina tablet's NixOS (TB-J616F) locally: the system's own small derivations need an
+  # aarch64 builder; the big packages come from cache.nixos.org.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   # USB captures of HX Edit talking to the HX Stomp in the VM (nx-edit reverse engineering).
   # usbmon sees every USB device, keyboards included, so access stays limited to the wireshark group.
   boot.kernelModules = [ "usbmon" ];
