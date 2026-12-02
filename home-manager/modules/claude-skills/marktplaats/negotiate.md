@@ -11,9 +11,8 @@ write on Marktplaats: short, plain, a bit casual. One to three sentences.
 - Compliments as filler ("mooie box", "ziet er goed uit").
 - Apologies or justifications for the bid ("ik weet dat het laag is",
   "ik hoop dat je het eerlijk vindt").
-- A delivery method Thomas did not choose. Delivery comes from the search
-  file (`Wens`); when it is not there, leave delivery out of the message and
-  ask Thomas in the report.
+- A delivery method other than the one the delivery rule in SKILL.md (or
+  the search file) gives for this item and distance.
 - More than one question.
 
 ## Before you send
@@ -53,7 +52,7 @@ the ad or the photos.
 Opening:
 > Hoi, wil je hem voor 18 euro kwijt? Groet, Thomas
 
-Opening with shipping (only when Thomas chose shipping):
+Opening with shipping (when the delivery rule says shipping):
 > Hoi, zou je hem voor 18 euro plus verzendkosten willen verkopen? Thomas
 
 Counter:
