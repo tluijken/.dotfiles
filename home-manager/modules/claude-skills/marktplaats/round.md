@@ -5,27 +5,33 @@ it. Everything that needs Thomas goes into the report.
 
 1. **Check the browser.** Open marktplaats.nl. Not reachable: report
    `BROWSER: niet bereikbaar` and stop the round. Logged out: report
-   `BROWSER: uitgelogd`, skip steps 3 and 5 and the approaching in step 4,
-   and report good new listings as `VOORSTEL` instead; searching needs no
-   login.
-2. **Read the searches.** Every file in `~/.local/state/marktplaats/zoekopdrachten/`
-   with status `actief`.
+   `BROWSER: uitgelogd`, skip steps 3 and 6, and only search and propose
+   in step 4; searching needs no login.
+2. **Read the state.** Every search in `zoekopdrachten/` with status
+   `actief`, every sale in `verkoop/` with status `online` or
+   `in onderhandeling`.
 3. **Messages.** Open the Marktplaats inbox and go through conversations with
-   a new message. Link each to its candidate in a search file (by listing
-   link). For each:
-   - answer within the approved limits, following [negotiate.md](negotiate.md)
-   - seller agreed: holding message, `DEAL KLAAR`
+   a new message. Link each to a candidate in a search file or to a sale
+   file (by listing link). For each:
+   - buying: answer within what Thomas approved, following
+     [negotiate.md](negotiate.md)
+   - selling: handle the buyer as in [selling.md](selling.md) step 7
+   - the other side agreed: holding message, `DEAL KLAAR`
    - question for Thomas: "Ik laat het je zo snel mogelijk weten", `VRAAG`
-   - candidate `deal klaar`: do not answer; that conversation is Thomas's
-   - a conversation you cannot link to a search: leave it alone, it is
+   - status `deal klaar`: do not answer; that conversation is Thomas's
+   - a conversation you cannot link to a file: leave it alone, it is
      Thomas's own
 4. **New listings.** For each active search, look for new listings since the
-   last round (sort on date). Judge them, add the good ones as candidates.
-   Within the approved maximum and the tempo rules you may approach them
-   yourself. Better than anything so far but above the maximum: `VOORSTEL`.
-5. **Expired.** Listings that are gone get `verkocht`. A seller who has not
-   answered for 3 days gets one friendly follow-up, after that nothing.
-6. **Write the files** with everything you did and saw, and set
+   last round (sort on date). Judge them and add the good ones as
+   candidates. Each new seller you would approach is a `VOORSTEL` with the
+   opening bid; approach only the ones Thomas said yes to.
+5. **Approved proposals.** Act on what Thomas approved since the last round
+   (in the files): send approved first bids and counters, place approved
+   ads.
+6. **Follow-up.** Listings that are gone get `verkocht`. A seller or buyer
+   who has not answered for 3 days gets one friendly follow-up, after that
+   nothing. Sales as in [selling.md](selling.md) step 8.
+7. **Write the files** with everything you did and saw, and set
    `Laatste ronde` to now.
 
 ## Report
@@ -40,4 +46,6 @@ N is the number of items Thomas needs to see: every `DEAL KLAAR`,
 `VOORSTEL`, `VRAAG`, `LET OP` and `BROWSER` line. Nothing else goes on that
 line. After it, the report for Matrix as described in SKILL.md: first what
 needs his decision, then in a few short lines what you did (sent, bid,
-dropped). Leave out empty parts and never write that nothing happened.
+placed, dropped). Leave out empty parts and never write that nothing
+happened. Do not repeat a `VOORSTEL` from an earlier round that Thomas has
+not answered yet; mention once at the end how many are still open.

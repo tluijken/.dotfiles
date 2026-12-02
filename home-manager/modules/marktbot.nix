@@ -88,6 +88,7 @@ lib.mkIf enabled {
         "BOT_STATE_DIR=%S/marktbot"
         "BOT_CLAUDE=${claude}"
         "BOT_EXTRA_ARGS=--chrome"
+        "BOT_PHOTO_DIR=%h/.local/state/marktplaats/fotos/inbox"
         "BOT_SYSTEM_PROMPT=${./marktbot/system-prompt.md}"
         "BOT_WHISPER=${pkgs.whisper-cpp}/bin/whisper-cli"
         "BOT_WHISPER_MODEL=${whisperModel}"

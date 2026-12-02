@@ -32,6 +32,7 @@ const REPORT_PREFIX = env("BOT_REPORT_PREFIX");
 const REPORT_CONTEXT = env("BOT_REPORT_CONTEXT");
 const REPORT_FROM_SELF = process.env.BOT_REPORT_FROM_SELF === "1";
 const EXTRA_ARGS = (process.env.BOT_EXTRA_ARGS || "").split(/\s+/).filter(Boolean);
+const PHOTO_DIR = process.env.BOT_PHOTO_DIR;
 
 const IDLE_MS = 3 * 60 * 60 * 1000;
 const RESET = /^\s*\/?(nieuw|nieuw gesprek|reset)[\s.!]*$/i;
@@ -43,7 +44,7 @@ function loadState() {
   try {
     s = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
   } catch {}
-  return { since: s.since ?? null, session: s.session ?? null, pending: s.pending ?? [] };
+  return { since: s.since ?? null, session: s.session ?? null, pending: s.pending ?? [], photos: s.photos ?? [] };
 }
 
 function saveState(state) {
@@ -120,6 +121,19 @@ async function transcribe(content) {
   }
 }
 
+const IMAGE_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/heic": ".heic" };
+
+async function savePhoto(ev) {
+  const c = ev.content;
+  const [server, mediaId] = c.url.replace("mxc://", "").split("/");
+  const data = await api("GET", `/_matrix/client/v1/media/download/${enc(server)}/${enc(mediaId)}`, null, { raw: true });
+  fs.mkdirSync(PHOTO_DIR, { recursive: true });
+  const stamp = new Date(ev.origin_server_ts).toISOString().replace(/[:.]/g, "-");
+  const file = path.join(PHOTO_DIR, `${stamp}${IMAGE_EXT[c.info?.mimetype] ?? ".jpg"}`);
+  fs.writeFileSync(file, data);
+  return file;
+}
+
 // The message Thomas replied to, when it is not already part of the conversation.
 async function quotedMessage(ev) {
   const id = ev.content?.["m.relates_to"]?.["m.in_reply_to"]?.event_id;
@@ -140,6 +154,7 @@ async function askClaude(state, text, context) {
     parts.push(`${REPORT_CONTEXT}\n` + state.pending.join("\n\n"));
   }
   if (context) parts.push(`Thomas reageert op dit bericht:\n${context}`);
+  if (state.photos.length) parts.push(`Foto's van Thomas sinds je vorige beurt:\n${state.photos.join("\n")}`);
   parts.push(`Bericht van Thomas:\n${text}`);
 
   const args = ["-p", parts.join("\n\n---\n\n"), "--model", "sonnet", "--permission-mode", "dontAsk",
@@ -152,6 +167,7 @@ async function askClaude(state, text, context) {
   if (result.session_id) state.session.id = result.session_id;
   state.session.last = Date.now();
   state.pending = [];
+  state.photos = [];
   saveState(state);
   return (result.result || "").trim() || "(geen antwoord)";
 }
@@ -171,6 +187,21 @@ async function handle(state, me, ev) {
       return;
     }
     await reply(ev, `Verstaan: "${text || "(niets)"}"`);
+  } else if (c.msgtype === "m.image" && c.url && PHOTO_DIR) {
+    try {
+      state.photos = [...state.photos, await savePhoto(ev)];
+      saveState(state);
+    } catch (e) {
+      await reply(ev, `Ik kon de foto niet opslaan: ${e.message}`);
+      return;
+    }
+    // A caption arrives in body, next to filename; without one, body is the filename.
+    const caption = c.filename && c.body !== c.filename ? c.body.trim() : "";
+    if (!caption) {
+      await reply(ev, `Foto ontvangen (${state.photos.length}). Stuur er een bericht achteraan als je klaar bent.`);
+      return;
+    }
+    text = caption;
   } else return;
   if (!text) return;
 
