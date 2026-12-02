@@ -19,6 +19,9 @@ rec {
     "mcp__claude_ai_Atlassian__getJiraProjectIssueTypesMetadata"
     "mcp__claude_ai_Atlassian__createJiraIssue"
     "mcp__claude_ai_Atlassian__addCommentToJiraIssue"
+    "mcp__claude_ai_Google_Calendar__search_events"
+    "mcp__claude_ai_Google_Calendar__list_events"
+    "mcp__claude_ai_Google_Calendar__get_event"
   ];
 
   # Thomas talks to the bot himself, so it may also write drafts and send one

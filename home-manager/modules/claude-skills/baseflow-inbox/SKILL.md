@@ -122,6 +122,7 @@ Example, colleague:
 | Infra ticket | provider notice that requires a change to infrastructure, config, pipelines or apps | TEAM ticket(s), then `move Baseflow/Operations` |
 | Standing rule | a rule (below) matches | do it, no need to ask |
 | Answered | `answered` lists it: Thomas already replied, nothing newer in the thread | `move` to the matching archive folder (below), or `"[Gmail]/All Mail"` when none fits |
+| Accepted invite | calendar invitation (or updated invitation) whose event in Google Calendar (`search_events` on title, check the start time) shows Thomas (`self`) with `responseStatus: accepted` | `move "[Gmail]/Trash"` |
 | Keep | needs Thomas personally: customer mail, contracts/offers to sign, invoices without a rule, admin approval requests, billing alerts, security alerts, deadlines/RSVPs, content he must read in an admin portal | leave in INBOX |
 
 Archive folders: client mail under `Baseflow/Projects/<Client>` (One Go = Asito,
@@ -165,6 +166,21 @@ from = "factuur@datispienter.nl"
 action = "forward"
 to = "invoice@baseflow.com"
 folder = "Baseflow/Localhost"
+
+[[rule]]
+to_or_cc = "factuur@datispienter.nl"
+action = "forward"
+to = "invoice@baseflow.com"
+folder = "Baseflow/Localhost"
+
+[[rule]]
+subject = ["Herinnering van BonsenReuling", "Aanmaning van BonsenReuling"]
+action = "attention"
+
+[[rule]]
+subject = "van BonsenReuling Accountants"
+action = "archive"
+folder = "Baseflow/Projects/Binsend/Finance"
 ```
 
 ## Infra tickets (Jira project TEAM)
