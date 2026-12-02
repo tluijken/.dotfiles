@@ -23,8 +23,8 @@ lib.mkIf enabled {
       Environment = [
         "PATH=/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin"
         "BOT_NAME=mailbot"
-        "BOT_REPORT_PREFIX=Mail-triage "
-        "BOT_REPORT_CONTEXT=Sinds je vorige beurt in de kamer gepost door de automatische triage:"
+        ''"BOT_REPORT_PREFIX=Mail-triage "''
+        ''"BOT_REPORT_CONTEXT=Sinds je vorige beurt in de kamer gepost door de automatische triage:"''
         "BOT_HOMESERVER=https://chat.luijken.dev"
         "BOT_ROOM=!8oxOJp3FhzuNutqJtfEkrPcmdAmOWspdnkdZ4A2M3L0"
         "BOT_OWNER=@werk:chat.luijken.dev"
