@@ -96,6 +96,7 @@ in
      inter
      noto-fonts
      wf-recorder
+     google-chrome
      zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
