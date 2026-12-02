@@ -30,6 +30,7 @@ in
       baseflow-inbox = ./claude-skills/baseflow-inbox;
       slack-matrix = ./claude-skills/slack-matrix;
       timechimp = ./claude-skills/timechimp;
+      marktplaats = ./claude-skills/marktplaats;
     };
     mcpServers = {
       nixos = {

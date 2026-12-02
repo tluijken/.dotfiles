@@ -29,6 +29,7 @@ in
     ./modules/claude-remote-control.nix
     ./modules/mailbot.nix
     ./modules/urenbot.nix
+    ./modules/marktbot.nix
     ./modules/nx-edit.nix
     ./modules/grafana.nix
     ./modules/timechimp.nix

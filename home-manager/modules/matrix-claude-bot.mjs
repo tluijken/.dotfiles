@@ -31,6 +31,7 @@ const NAME = env("BOT_NAME");
 const REPORT_PREFIX = env("BOT_REPORT_PREFIX");
 const REPORT_CONTEXT = env("BOT_REPORT_CONTEXT");
 const REPORT_FROM_SELF = process.env.BOT_REPORT_FROM_SELF === "1";
+const EXTRA_ARGS = (process.env.BOT_EXTRA_ARGS || "").split(/\s+/).filter(Boolean);
 
 const IDLE_MS = 3 * 60 * 60 * 1000;
 const RESET = /^\s*\/?(nieuw|nieuw gesprek|reset)[\s.!]*$/i;
@@ -142,7 +143,7 @@ async function askClaude(state, text, context) {
   parts.push(`Bericht van Thomas:\n${text}`);
 
   const args = ["-p", parts.join("\n\n---\n\n"), "--model", "sonnet", "--permission-mode", "dontAsk",
-    "--output-format", "json", "--append-system-prompt", SYSTEM_PROMPT];
+    "--output-format", "json", "--append-system-prompt", SYSTEM_PROMPT, ...EXTRA_ARGS];
   if (state.session.id) args.push("--resume", state.session.id);
   else args.push("--session-id", (state.session.id = crypto.randomUUID()));
   args.push("--allowedTools", ...TOOLS);
