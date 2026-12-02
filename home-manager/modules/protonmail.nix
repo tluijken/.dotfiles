@@ -63,5 +63,14 @@ in
     };
 
     thunderbird.enable = true;
+    himalaya = {
+      enable = true;
+      settings.folder.aliases = {
+        inbox = "INBOX";
+        sent = "Sent";
+        drafts = "Drafts";
+        trash = "Trash";
+      };
+    };
   };
 }
