@@ -120,10 +120,11 @@ Example, colleague:
 | Trash | newsletters, promo, surveys, cold sales/acquisition (also follow-ups of it), weekly digests, expired suggestions | `move "[Gmail]/Trash"` |
 | Archive | informational, no action: payment receipts, build notifications, product-change announcements without required action | `move` to the matching folder (below) |
 | Infra ticket | provider notice that requires a change to infrastructure, config, pipelines or apps | TEAM ticket(s), then `move Baseflow/Operations` |
+| Supplier incident | a supplier or tool Baseflow uses reports a security incident or data breach that touches Baseflow (1Password, Google, Atlassian, Slack, GitHub, ...) | incident report and #general post (below), then `move Baseflow/Security` |
 | Standing rule | a rule (below) matches | do it, no need to ask |
 | Answered | `answered` lists it: Thomas already replied, nothing newer in the thread | `move` to the matching archive folder (below), or `"[Gmail]/All Mail"` when none fits |
 | Accepted invite | calendar invitation (or updated invitation) whose event in Google Calendar (`search_events` on title, check the start time) shows Thomas (`self`) with `responseStatus: accepted` | `move "[Gmail]/Trash"` |
-| Keep | needs Thomas personally: customer mail, contracts/offers to sign, invoices without a rule, admin approval requests, billing alerts, security alerts, deadlines/RSVPs, content he must read in an admin portal | leave in INBOX |
+| Keep | needs Thomas personally: customer mail, contracts/offers to sign, invoices without a rule, admin approval requests, billing alerts, personal security alerts, deadlines/RSVPs, content he must read in an admin portal | leave in INBOX |
 
 Archive folders: client mail under `Baseflow/Projects/<Client>` (One Go = Asito,
 SendGrid/Binsend billing = `Baseflow/Projects/Binsend/Finance`), platform/tooling
@@ -225,6 +226,70 @@ Known Azure subscriptions (verify against recent tickets, this drifts):
 | Playground | e2856db0-3325-468e-aa3f-2201feeef0e1 | Thomas Luijken |
 | TOS-Businessclub | 2b369ca7-b5aa-419c-976d-3451589a6357 | Thomas Luijken |
 
+## Supplier incidents
+
+Act on these right away, also in an unattended run; Thomas does not need to
+approve. Personal alerts (new login, new device, password change) are not
+supplier incidents: those stay Keep.
+
+1. **Check it is genuine.** The sender's domain must be the supplier's own
+   (`from_domain` of e.g. 1password.com, google.com, atlassian.com, slack.com,
+   github.com). If it is not, or the mail asks to click a link to log in,
+   reset or verify, treat it as possible phishing: leave it in INBOX as Keep
+   and report it as urgent.
+2. **Incident report**: a Google Doc in the ISO "Incident Reports" folder on
+   the Baseflow shared drive, through `baseflow-incident` (it cannot touch
+   anything outside that folder):
+
+   | Command | Does |
+   |---|---|
+   | `list` | `id \| modified \| name` of every report, newest first |
+   | `show ID` | plain text of a report |
+   | `create NAME` | new report from the HTML on stdin; prints id and link |
+   | `append ID` | add the text on stdin at the end of a report |
+   | `replace ID OLD NEW` | replace text in a report, e.g. the `Status:` or `Last updated:` line |
+
+   First `list`, and `show` any report that could be the same incident. A
+   follow-up notice of a known incident gets `append` with
+   `Update <yyyy-mm-dd>: <what is new>` plus a `replace` of the
+   `Last updated:` line, not a new report. Read one recent report (e.g.
+   "Microsoft Entra Connect Health tenant metadata exposure") before writing
+   a new one, and follow the house format, in English:
+
+   - Name: `<yyyy-mm-dd> - <Supplier> <short description>`, with the date
+     Baseflow learned of it (the notice date), not when it started at the
+     supplier.
+   - Title paragraph `Incident Report`, then three `<h1>` sections:
+     **Incident Overview** (lines `Incident Type:`, `Incident Date:`,
+     `Report Date:`, `Report Author: Thomas Luijken`, `Severity Level:` P1 to
+     P4 with its meaning, `Status:` Investigating/Remediated/Watching/Closed,
+     `Last updated:`), **Incident Details** (what happened, how we heard,
+     summary and impact, then a `<table>` with columns Time, Description,
+     Responsible Team/Person: the supplier's dates, the mail's arrival, this
+     report and the #general post), and **Identified problem** (`Risk:`,
+     `Probability:`, `Summary:`, `Remediation:`, `Follow-up:`, `Analysis:`).
+   - Only facts from the mail and what you did yourself. Checks you could
+     not do (logs, admin consoles) go under Follow-up as open for Thomas, and
+     the status then stays `Watching`. In Analysis, note whether personal
+     data was exposed and whether a notification to the Dutch DPA (AP) seems
+     needed, as a point for Thomas to confirm.
+3. **#general post**: only for a new incident, or a follow-up that asks
+   colleagues to do something new. Send it with `baseflow-slack-general`
+   (text on stdin; it posts to #general as Thomas and nowhere else). Dutch,
+   in Thomas's voice, plain text, at most five lines: "Hi allemaal," then
+   what happened at the supplier, whether our data or accounts were touched,
+   and concretely what colleagues should do or watch out for. Never copy a
+   link from the mail; name the supplier's official site or app instead.
+   Nothing about other customers or internal details.
+4. Move the mail to `Baseflow/Security` once the report exists (and the post
+   is sent, when one was due). In the report back, give the doc link, the
+   text that went to #general and the open follow-up points. Registering the
+   incident in the KAVI register and supplier register stays with Thomas;
+   name it as a follow-up.
+
+If `baseflow-incident` fails, do not post to Slack either: leave the mail in
+INBOX and report it as urgent, so Thomas can do both himself.
+
 ## Report back (in Dutch)
 
 - Trash: one line listing what went.
@@ -239,5 +304,6 @@ Known Azure subscriptions (verify against recent tickets, this drifts):
 
 - Creating a ticket per mail instead of per subscription, or duplicating an existing ticket.
 - Trashing an approval/billing/security mail because it looks automated: those are Keep.
+- Leaving a supplier incident in INBOX for Thomas instead of filing the report and posting in #general.
 - Guessing an assignee when ownership is split; ask instead.
 - Moving an infra mail to Operations before every ticket for it exists.

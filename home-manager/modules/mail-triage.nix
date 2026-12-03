@@ -9,6 +9,17 @@ let
   room = "!8oxOJp3FhzuNutqJtfEkrPcmdAmOWspdnkdZ4A2M3L0";
   matrix = "${pkgs.nodejs}/bin/node ${./claude-skills/slack-matrix/scripts/matrix.mjs}";
 
+  # The agents read untrusted mail, so they get no general Matrix access: this
+  # posts stdin to the bridged Slack #general as Thomas, and nothing else.
+  slackGeneral = pkgs.writeShellScriptBin "baseflow-slack-general" ''
+    export MATRIX_TOKEN_FILE="${config.home.homeDirectory}/.config/sops-nix/secrets/matrix-werk"
+    exec ${matrix} send '!7EJ5hcsPBdwEGHck2B66qqup39hrcqXLV76QjiM3V6o'
+  '';
+
+  incident = pkgs.writeShellScriptBin "baseflow-incident" ''
+    exec ${pkgs.nodejs}/bin/node ${./claude-skills/baseflow-inbox/scripts/incident.mjs} "$@"
+  '';
+
   allowedTools = (import ./mail-tools.nix).triage;
 
   prompt = ''
@@ -20,6 +31,9 @@ let
       `baseflow-mail rule-forward UID`; you cannot send, draft or forward
       in any other way in this run.
     - Archive mails that `baseflow-mail answered` lists, as the skill says.
+    - Handle supplier security incidents fully, as the skill says: the
+      incident report through `baseflow-incident` and the #general post through
+      `baseflow-slack-general`, without waiting for Thomas.
     - Where the skill says to ask Thomas (unclear ticket owner, unknown
       subscription), do not create that ticket: leave the mail in INBOX and
       list it.
@@ -84,7 +98,7 @@ let
   '';
 in
 {
-  home.packages = [ baseflowMail ];
+  home.packages = [ baseflowMail slackGeneral incident ];
 
   systemd.user.services.mail-triage = lib.mkIf mailConfigured {
     Unit = {
@@ -94,7 +108,7 @@ in
     };
     Service = {
       Type = "oneshot";
-      Environment = "PATH=${lib.makeBinPath [ baseflowMail pkgs.coreutils pkgs.bash pkgs.gnused ]}";
+      Environment = "PATH=${lib.makeBinPath [ baseflowMail slackGeneral incident pkgs.coreutils pkgs.bash pkgs.gnused ]}";
       ExecStart = "${triage}";
       TimeoutStartSec = "20min";
     };

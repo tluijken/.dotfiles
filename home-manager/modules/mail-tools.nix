@@ -12,6 +12,8 @@ rec {
     "Bash(baseflow-mail rules:*)"
     # rule-forward takes the target from the standing rule, never from the agent.
     "Bash(baseflow-mail rule-forward:*)"
+    "Bash(baseflow-slack-general)"
+    "Bash(baseflow-incident:*)"
     "mcp__claude_ai_Atlassian__getAccessibleAtlassianResources"
     "mcp__claude_ai_Atlassian__searchJiraIssuesUsingJql"
     "mcp__claude_ai_Atlassian__getJiraIssue"
