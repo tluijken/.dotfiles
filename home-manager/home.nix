@@ -25,11 +25,10 @@ in
     ./modules/cloudbox.nix
     ./modules/flatpak.nix
     ./modules/nextcloud-caldav.nix
-    ./modules/mail-cli.nix
+    ./modules/cloudbox-agents.nix
     ./modules/claude-remote-control.nix
     ./modules/nx-edit.nix
     ./modules/grafana.nix
-    ./modules/timechimp.nix
     ./modules/iso27001.nix
     ./modules/matrix.nix
   ];
