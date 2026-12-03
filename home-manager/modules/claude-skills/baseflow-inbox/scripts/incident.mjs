@@ -1,11 +1,18 @@
 // Incident reports in the ISO "Incident Reports" folder on the Baseflow shared
-// drive, through the iso27001 service account. Every command is confined to
-// that one folder, because the caller acts on untrusted mail.
+// drive, and new rows in the KAVI register, through the iso27001 service
+// account. Every command is confined to those two places, because the caller
+// acts on untrusted mail; existing KAVI rows are never rewritten.
 import fs from "node:fs";
 import crypto from "node:crypto";
 import os from "node:os";
 
 const FOLDER = "1xsQpEC0h5-9t1jBUOccZVijLX4NspXps";
+const KAVI = "https://sheets.googleapis.com/v4/spreadsheets/1wlQ_P5ommTu206C6xRjlD7KCgdDmbnlUfNGUtoJqeAM/values/";
+const KAVI_COLUMNS = [
+  "Herkomst", "Type (KAVI)", "Omschrijving", "Verantwoordelijke", "Deadline", "Status", "RCA?",
+  "Oorzaakanalyse", "Corrigerende maatregel", "Preventieve maatregel", "Evaluatie/doeltreffendheid",
+  "Impact (BIV)", "Datum review",
+];
 const DRIVE = "https://www.googleapis.com/drive/v3";
 const KEY_FILE = process.env.INCIDENT_SA_FILE || `${os.homedir()}/.config/sops-nix/secrets/iso27001-service-account`;
 
@@ -122,6 +129,29 @@ switch (cmd) {
     break;
   }
 
+  case "kavi": {
+    const rows = JSON.parse(await call(`${KAVI}${encodeURIComponent("KAVI!A4:N1000")}`)).values || [];
+    const used = rows.filter((r) => r.some((c) => c?.trim()));
+    if (!args.length) {
+      for (const r of used.slice(-5)) console.log(r.join(" | "));
+      break;
+    }
+    if (args[0] !== "add") die("usage: kavi | kavi add  (JSON object on stdin, keys: " + KAVI_COLUMNS.join(", ") + ")");
+    const entry = JSON.parse(stdin());
+    const unknown = Object.keys(entry).filter((k) => !KAVI_COLUMNS.includes(k));
+    if (unknown.length) die(`unknown columns: ${unknown.join(", ")}`);
+    const nr = Math.max(0, ...used.map((r) => parseInt(r[0], 10)).filter(Number.isFinite)) + 1;
+    const row = [String(nr), ...KAVI_COLUMNS.map((c) => String(entry[c] ?? ""))];
+    const target = `KAVI!A${4 + used.length}:N${4 + used.length}`;
+    await call(`${KAVI}${encodeURIComponent(target)}?valueInputOption=RAW`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values: [row] }),
+    });
+    console.log(`KAVI #${nr} | ${target}`);
+    break;
+  }
+
   default:
-    die("commands: list | show ID | create NAME (HTML on stdin) | append ID (text on stdin) | replace ID OLD NEW");
+    die("commands: list | show ID | create NAME (HTML on stdin) | append ID (text on stdin) | replace ID OLD NEW | kavi [add]");
 }

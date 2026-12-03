@@ -248,6 +248,8 @@ supplier incidents: those stay Keep.
    | `create NAME` | new report from the HTML on stdin; prints id and link |
    | `append ID` | add the text on stdin at the end of a report |
    | `replace ID OLD NEW` | replace text in a report, e.g. the `Status:` or `Last updated:` line |
+   | `kavi` | the last five rows of the KAVI register |
+   | `kavi add` | add a row (JSON object on stdin, keys are the column names); numbers it and prints `KAVI #n` |
 
    First `list`, and `show` any report that could be the same incident. A
    follow-up notice of a known incident gets `append` with
@@ -269,11 +271,30 @@ supplier incidents: those stay Keep.
      report and the #general post), and **Identified problem** (`Risk:`,
      `Probability:`, `Summary:`, `Remediation:`, `Follow-up:`, `Analysis:`).
    - Only facts from the mail and what you did yourself. Checks you could
-     not do (logs, admin consoles) go under Follow-up as open for Thomas, and
-     the status then stays `Watching`. In Analysis, note whether personal
-     data was exposed and whether a notification to the Dutch DPA (AP) seems
-     needed, as a point for Thomas to confirm.
-3. **#general post**: only for a new incident, or a follow-up that asks
+     not do (logs, admin consoles) go under Follow-up with their TEAM ticket
+     (step 3), and the status then stays `Watching`. In Analysis, note
+     whether personal data was exposed and whether a notification to the
+     Dutch DPA (AP) is needed. Business names and email addresses with low
+     risk, as with 1Password in December 2026, do not need one; anything
+     more sensitive (passwords, private data, client data) is a point for
+     Thomas to decide, and makes the mail urgent in the report back.
+3. **Follow-up**: one TEAM Story (see "Infra tickets" for site and fields)
+   assigned to Thomas for the checks only he can do, e.g. the supplier's
+   admin console or audit log. Summary `Baseflow - <Supplier> security
+   incident: <check>`; the description gives the exposed data, the report
+   link and the checks as a numbered list, ending with
+   closing the report and the KAVI row. Example: TEAM-98.
+4. **KAVI register**: `kavi`, then `kavi add` with the same style as the
+   earlier supplier incidents (#9 Microsoft, #10 1Password): `Herkomst`
+   "Melding <Supplier> (<how>), <dd-mm-yyyy>", `Type (KAVI)` "Incident",
+   `Omschrijving` ending with "Incident Report <yyyy-mm-dd>, P<n>.",
+   `Verantwoordelijke` "Thomas Luijken", `Deadline` four weeks out,
+   `Status` "Open", `RCA?` "Nee", `Oorzaakanalyse`, `Corrigerende
+   maatregel` (supplier's fix, the #general post, the AP conclusion),
+   `Preventieve maatregel` (the TEAM ticket), `Impact (BIV)` (B, I and/or
+   V). Then add the KAVI number to the report's timeline line with
+   `replace`.
+5. **#general post**: only for a new incident, or a follow-up that asks
    colleagues to do something new. Send it with `baseflow-slack-general`
    (text on stdin; it posts to #general as Thomas and nowhere else). Dutch,
    in Thomas's voice, plain text, at most five lines: "Hi allemaal," then
@@ -281,11 +302,11 @@ supplier incidents: those stay Keep.
    and concretely what colleagues should do or watch out for. Never copy a
    link from the mail; name the supplier's official site or app instead.
    Nothing about other customers or internal details.
-4. Move the mail to `Baseflow/Security` once the report exists (and the post
-   is sent, when one was due). In the report back, give the doc link, the
-   text that went to #general and the open follow-up points. Registering the
-   incident in the KAVI register and supplier register stays with Thomas;
-   name it as a follow-up.
+6. Move the mail to `Baseflow/Security` once the report, ticket and KAVI row
+   exist (and the post is sent, when one was due). In the report back, give
+   the doc link, the ticket key, the KAVI number and the text that went to
+   #general. A follow-up notice of a known incident gets only an `append` to
+   the report and, when it adds checks, a comment on the existing ticket.
 
 If `baseflow-incident` fails, do not post to Slack either: leave the mail in
 INBOX and report it as urgent, so Thomas can do both himself.
