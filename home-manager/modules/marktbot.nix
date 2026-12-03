@@ -1,12 +1,10 @@
 { config, lib, pkgs, pkgs-unstable, ... }:
 let
-  # Runs on the urenbot Matrix account (secret declared in timechimp.nix):
-  # registration on the homeserver is closed, so no account of its own yet.
   roomFile = ./marktbot/room.nix;
   enabled = builtins.pathExists "${config.home.homeDirectory}/.config/sops/age/keys.txt"
-    && builtins.pathExists ./../secrets/urenbot.yaml
+    && builtins.pathExists ./../secrets/marktbot.yaml
     && builtins.pathExists roomFile;
-  tokenPath = config.sops.secrets."matrix-urenbot".path;
+  tokenPath = config.sops.secrets."matrix-marktbot".path;
 
   room = import roomFile;
   matrix = "${pkgs.nodejs}/bin/node ${./claude-skills/slack-matrix/scripts/matrix.mjs}";
@@ -74,6 +72,8 @@ let
   '';
 in
 lib.mkIf enabled {
+  sops.secrets."matrix-marktbot" = { sopsFile = ./../secrets/marktbot.yaml; };
+
   systemd.user.services.marktbot = {
     Unit = {
       Description = "Matrix Marktplaats assistant (Claude)";
@@ -89,7 +89,7 @@ lib.mkIf enabled {
         "BOT_REPORT_FROM_SELF=1"
         "BOT_HOMESERVER=https://chat.luijken.dev"
         "BOT_ROOM=${room}"
-        "BOT_OWNER=@werk:chat.luijken.dev"
+        "BOT_OWNER=@thomas:chat.luijken.dev"
         "BOT_TOKEN_FILE=${tokenPath}"
         "BOT_STATE_DIR=%S/marktbot"
         "BOT_CLAUDE=${claude}"
