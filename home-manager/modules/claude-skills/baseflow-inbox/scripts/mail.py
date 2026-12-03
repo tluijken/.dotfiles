@@ -12,10 +12,10 @@ import tomllib
 from email.message import EmailMessage
 from email.utils import formatdate, getaddresses, make_msgid, parseaddr
 
-CONFIG_DIR = os.path.expanduser("~/.config/baseflow-mail")
-SECRET = os.path.expanduser("~/.config/sops-nix/secrets/baseflow-mail")
+CONFIG_DIR = os.environ.get("BASEFLOW_MAIL_CONFIG_DIR") or os.path.expanduser("~/.config/baseflow-mail")
+SECRET = os.environ.get("BASEFLOW_MAIL_SECRET") or os.path.expanduser("~/.config/sops-nix/secrets/baseflow-mail")
 # The deployed skill, so rules apply exactly as the agent reads them.
-RULES_FILE = os.path.expanduser("~/.claude/skills/baseflow-inbox/SKILL.md")
+RULES_FILE = os.environ.get("BASEFLOW_MAIL_RULES") or os.path.expanduser("~/.claude/skills/baseflow-inbox/SKILL.md")
 DRAFTS = "[Gmail]/Drafts"
 SENT = "[Gmail]/Sent Mail"
 

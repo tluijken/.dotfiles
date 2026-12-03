@@ -25,9 +25,8 @@ in
     ./modules/cloudbox.nix
     ./modules/flatpak.nix
     ./modules/nextcloud-caldav.nix
-    ./modules/mail-triage.nix
+    ./modules/mail-cli.nix
     ./modules/claude-remote-control.nix
-    ./modules/mailbot.nix
     ./modules/nx-edit.nix
     ./modules/grafana.nix
     ./modules/timechimp.nix
