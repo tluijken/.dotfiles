@@ -6,12 +6,12 @@ let
   cloudboxAgent = pkgs.writeShellScriptBin "cloudbox-agent" ''
     set -euo pipefail
     usage() {
-      echo "gebruik: cloudbox-agent mailbot|marktbot|urenbot [--new] [verzoek...]" >&2
+      echo "gebruik: cloudbox-agent assistent|mailbot|marktbot|urenbot [--new] [verzoek...]" >&2
       echo "         zonder verzoek op de regel wordt het van stdin gelezen" >&2
       exit 2
     }
     bot=''${1:-}
-    case "$bot" in mailbot|marktbot|urenbot) shift ;; *) usage ;; esac
+    case "$bot" in assistent|mailbot|marktbot|urenbot) shift ;; *) usage ;; esac
 
     state="''${XDG_STATE_HOME:-$HOME/.local/state}/cloudbox-agent"
     mkdir -p "$state"
