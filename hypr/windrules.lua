@@ -13,8 +13,6 @@ hl.window_rule({
 
 hl.window_rule({ match = { class = "slack" },                   workspace = "special:slack" })
 hl.window_rule({ match = { class = "zen-beta" }, workspace = "1" })
--- Chrome only hosts the Claude extension for the Marktplaats agent.
-hl.window_rule({ match = { class = "google-chrome" }, workspace = "special:chrome silent" })
 
 -- Floating utility windows
 hl.window_rule({ match = { class = ".*pavucontrol.*" },      float = true, size = "800 500" })

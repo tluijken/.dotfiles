@@ -28,7 +28,6 @@ in
     ./modules/mail-triage.nix
     ./modules/claude-remote-control.nix
     ./modules/mailbot.nix
-    ./modules/marktbot.nix
     ./modules/nx-edit.nix
     ./modules/grafana.nix
     ./modules/timechimp.nix
