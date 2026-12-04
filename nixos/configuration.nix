@@ -10,6 +10,7 @@
       ./audio.nix
       ./laptop.nix
       ./remote-unlock.nix
+      ./tailscale-baseflow.nix
     ];
 
   # Bootloader.
