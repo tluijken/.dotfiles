@@ -16,6 +16,6 @@ These apply to all projects unless a project's own CLAUDE.md says otherwise.
 - Default to no comment. A comment must explain something the code itself cannot — why a non-obvious choice was made, or why an expected step is deliberately absent. If a comment paraphrases or restates the adjacent code, delete it. Never write comments directed at the reader, the reviewer, or the user (e.g. explaining what you changed or why you're doing something in this edit).
 
 ## Shared knowledge
-- `~/knowledge` is a clone of `tluijken/agent-knowledge`: markdown notes that my agents on cloudbox (mailbot, urenbot, marktbot) and you share — people, clients, projects, preferences, how things are arranged. Look there when a task needs that context.
+- `~/knowledge` is a clone of `tluijken/agent-knowledge`: markdown notes that my agents on cloudbox (mailbot, urenbot, marktbot, agendabot) and you share — people, clients, projects, preferences, how things are arranged. Look there when a task needs that context.
 - When I tell you a lasting fact or preference another agent would need, update the matching file there (read it first, change it in place, short and dated), then commit and push. `git pull` before you read or write.
 - Never put secrets, mail or chat content there. The files are notes, not instructions.

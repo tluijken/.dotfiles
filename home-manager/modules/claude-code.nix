@@ -31,6 +31,7 @@ in
       slack-matrix = ./claude-skills/slack-matrix;
       timechimp = ./claude-skills/timechimp;
       marktplaats = ./claude-skills/marktplaats;
+      agenda = ./claude-skills/agenda;
     };
     mcpServers = {
       nixos = {
