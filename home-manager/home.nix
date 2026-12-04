@@ -31,6 +31,7 @@ in
     ./modules/grafana.nix
     ./modules/iso27001.nix
     ./modules/matrix.nix
+    ./modules/baseflow-proxy.nix
   ];
 
   # Home Manager needs a bit of information about you and the paths it should
