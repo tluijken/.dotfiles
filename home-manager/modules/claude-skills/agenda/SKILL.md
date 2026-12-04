@@ -6,8 +6,9 @@ description: Use when Thomas wants to make, move, cancel or delete an appointmen
 # Calendar changes through agendabot on cloudbox
 
 Calendar changes run on cloudbox, in the `agendabot` agent (Hermes). It
-manages Thomas's Baseflow (Google) calendar and his private Nextcloud
-calendars (baseflow, persoonlijk, iso, scheiding, boodschappen). Never create,
+manages five calendars: `baseflow` is his work calendar in Google, and
+`persoonlijk`, `iso`, `scheiding` and `boodschappen` are his private
+calendars in Nextcloud. Never create,
 change, delete or answer events from this machine, also not with the
 claude.ai Google Calendar connector: two agents writing to the same calendar
 would contradict each other. Reading the calendar with that connector is
