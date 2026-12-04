@@ -9,14 +9,9 @@ let
 in
 {
   # hs.baseflow.tech stays direct so the headscale login page works even when
-  # the Baseflow tailscaled is down.
-  xdg.configFile."baseflow-proxy.pac".text = ''
-    function FindProxyForURL(url, host) {
-      if (host == "hs.baseflow.tech") return "DIRECT";
-      if (dnsDomainIs(host, ".baseflow.tech")) return "SOCKS5 ${socks5}";
-      return "DIRECT";
-    }
-  '';
+  # the Baseflow tailscaled is down. Chrome gets the same file through a
+  # policy in nixos/tailscale-baseflow.nix.
+  xdg.configFile."baseflow-proxy.pac".source = ./baseflow-proxy.pac;
 
   home.file.".config/zen/xpp7luma.Default Profile/user.js".text = ''
     user_pref("network.proxy.type", 2);

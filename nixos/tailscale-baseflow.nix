@@ -44,4 +44,14 @@ in
   networking.firewall.allowedUDPPorts = [ port ];
 
   environment.systemPackages = [ tailscale-bf ssh-bf ];
+
+  # Chrome no longer accepts file:// PAC URLs, a data: URL it does.
+  programs.chromium.enable = true;
+  programs.chromium.extraOpts.ProxySettings = {
+    ProxyMode = "pac_script";
+    ProxyPacUrl = "data:application/x-ns-proxy-autoconfig;base64,"
+      + builtins.readFile (pkgs.runCommand "baseflow-proxy.pac.b64" { } ''
+        base64 -w0 ${../home-manager/modules/baseflow-proxy.pac} > $out
+      '');
+  };
 }
