@@ -170,6 +170,25 @@
   # firewall.checkReversePath workarounds.
   services.tailscale.useRoutingFeatures = "both";
 
+  # Proton Bridge binds only to 127.0.0.1 and has no setting to change that;
+  # cloudbox reaches its IMAP and SMTP through tailscale serve instead.
+  systemd.services.tailscale-serve-protonmail-bridge = {
+    description = "Expose Proton Bridge IMAP/SMTP on the tailnet";
+    after = [ "tailscaled.service" ];
+    requires = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    script = ''
+      ${config.services.tailscale.package}/bin/tailscale serve --bg --tcp 1143 tcp://127.0.0.1:1143
+      ${config.services.tailscale.package}/bin/tailscale serve --bg --tcp 1025 tcp://127.0.0.1:1025
+    '';
+  };
+
   services.syncthing = {
       enable = true;
       user = "thomas";
