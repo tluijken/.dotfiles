@@ -1,6 +1,6 @@
 ---
 name: baseflow-inbox
-description: Use when Thomas asks to clean up, triage, sort or empty his baseflow.com (Gmail) inbox ("inbox opruimen", "mail opruimen", "inbox zero"), or to turn infrastructure notices from Azure, Google Cloud, Atlassian/Bitbucket, Apple or Google Play into Teamlead Jira tickets. Also use whenever Thomas asks to send, find, read or answer a mail, or to draft a reply, or to change an inbox rule: his mail is handled by the mailbot agent on cloudbox, never the claude.ai Gmail connector.
+description: Use when Thomas asks to clean up, triage, sort or empty his baseflow.com (Gmail) inbox or his private Proton mail (thomas@luijken.dev, "privémail") ("inbox opruimen", "mail opruimen", "inbox zero"), or to turn infrastructure notices from Azure, Google Cloud, Atlassian/Bitbucket, Apple or Google Play into Teamlead Jira tickets. Also use whenever Thomas asks to send, find, read or answer a mail, or to draft a reply, or to change an inbox rule: his work mail is handled by the mailbot agent on cloudbox and his private mail by the privemail agent, never the claude.ai Gmail connector.
 ---
 
 # Mail through mailbot on cloudbox
@@ -23,6 +23,19 @@ hand the request over and show the answer.
   in this conversation about that draft, and quote him. Never approve,
   send or confirm anything on his behalf.
 - Show the bot's answer as it is (short, Dutch). Do not redo its work here.
+
+
+## Private mail
+
+His private mail at Proton (thomas@luijken.dev) has its own agent with its
+own triage and rules, under his personal Matrix account. Use it when he talks
+about private mail, Proton, "privémail" or luijken.dev; the rules above for
+passing requests and sending apply the same way:
+
+    cloudbox-agent privemail "<request>"
+
+It works only while this laptop is on, since the Proton Bridge runs here.
+Its private triage rules are in `~/deploy/hermes/privemail/skills/prive-inbox/SKILL.md`.
 
 ## Rules and the skill itself
 
