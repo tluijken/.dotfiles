@@ -7,20 +7,18 @@ in
   imports = [
     ./modules/hyprland.nix
     ./modules/thunderbird.nix
-    ./modules/aerc.nix
+    ./modules/mail.nix
     ./modules/protonmail.nix
     ./modules/shell.nix
     ./modules/git.nix
     ./modules/claude-code.nix
     ./modules/stylix.nix
-    ./modules/foot.nix
     ./modules/kitty.nix
     ./modules/audio.nix
     ./modules/waybar.nix
     ./modules/wofi.nix
     ./modules/swaync.nix
     ./modules/wlogout.nix
-    ./modules/ranger.nix
     ./modules/google-drive.nix
     ./modules/cloudbox.nix
     ./modules/flatpak.nix
@@ -72,9 +70,7 @@ in
      pkg-config
      openssl
      nautilus
-     insomnia
      proton-pass
-     mpv
      awww
      swayosd
      networkmanagerapplet
@@ -85,13 +81,10 @@ in
      nh
      proton-vpn
      pear-desktop
-     rocketchat-desktop
      element-desktop
-     jetbrains.datagrip
      crosspipe
      reaper
      obs-studio
-     tuxguitar
      nerd-fonts.jetbrains-mono
      inter
      noto-fonts

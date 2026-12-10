@@ -1,6 +1,6 @@
 { config, lib, pkgs, ... }:
 let
-  # Zelfde guard als aerc.nix/protonmail.nix: zonder de age-key valt er niets te
+  # Zelfde guard als mail.nix/protonmail.nix: zonder de age-key valt er niets te
   # ontsleutelen en moet de config toch kunnen evalueren.
   sopsConfigured = builtins.pathExists "${config.home.homeDirectory}/.config/sops/age/keys.txt";
 
@@ -17,7 +17,7 @@ let
   };
 in
 {
-  # aerc.nix zet age.keyFile en defaultSopsFile; dit secret woont in een eigen
+  # mail.nix zet age.keyFile en defaultSopsFile; dit secret woont in een eigen
   # bestand omdat het niets met mail te maken heeft.
   sops.secrets = lib.mkIf sopsConfigured {
     "nextcloud-caldav" = { sopsFile = ./../secrets/nextcloud.yaml; };

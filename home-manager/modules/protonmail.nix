@@ -22,7 +22,7 @@ in
   # `protonmail-bridge --cli` -> `login` een account is toegevoegd.
   services.protonmail-bridge.enable = true;
 
-  # age.keyFile en defaultSopsFile staan eenmalig in aerc.nix; dit voegt daar een
+  # age.keyFile en defaultSopsFile staan eenmalig in mail.nix; dit voegt daar een
   # tweede secret aan mail.yaml toe.
   sops.secrets = lib.mkIf mailConfigured { "proton-bridge" = { }; };
 

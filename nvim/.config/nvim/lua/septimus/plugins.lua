@@ -59,7 +59,6 @@ require("lazy").setup({
     { 'NvChad/nvim-colorizer.lua' },
     { "folke/which-key.nvim", dependencies = { "echasnovski/mini.icons" } },
     { "folke/trouble.nvim", dependencies = { "nvim-tree/nvim-web-devicons" } },
-    { "alexghergh/nvim-tmux-navigation" },
     { "akinsho/toggleterm.nvim", version = '*' },
 
     -- Focus / writing

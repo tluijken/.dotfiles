@@ -1,12 +1,11 @@
 { lib, ... }:
 {
   # Colours + monospace font (JetBrainsMono Nerd Font @ terminal size) come
-  # from stylix's kitty target, which is enabled by default — same as foot.
+  # from stylix's kitty target, which is enabled by default.
   programs.kitty = {
     enable = true;
 
-    # Balanced size for the 4K panels. Unlike foot (dpi-aware=yes, true
-    # physical sizing per monitor), kitty sizes by the compositor scale and
+    # Balanced size for the 4K panels. Kitty sizes by the compositor scale and
     # can't vary per monitor, so this one value splits the difference between
     # the laptop (eDP-1 @1.5) and the external LG (DP-3 @1.25). Overrides the
     # size stylix sets from stylix.fonts.sizes.terminal (10).
@@ -20,7 +19,6 @@
       url_style = "curly";
       open_url_with = "default";
 
-      # Match the look foot had.
       window_padding_width = 20;
       # stylix also sets this (from stylix.opacity.terminal); force our value.
       background_opacity = lib.mkForce "0.95";
