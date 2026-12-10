@@ -30,6 +30,7 @@ in
     ./modules/grafana.nix
     ./modules/iso27001.nix
     ./modules/matrix.nix
+    ./modules/coolify.nix
     ./modules/baseflow-proxy.nix
     ./modules/forgejo.nix
   ];
