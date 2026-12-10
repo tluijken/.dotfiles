@@ -28,6 +28,7 @@ in
     ./modules/cloudbox-agents.nix
     ./modules/claude-remote-control.nix
     ./modules/nx-edit.nix
+    ./modules/mack.nix
     ./modules/grafana.nix
     ./modules/iso27001.nix
     ./modules/matrix.nix

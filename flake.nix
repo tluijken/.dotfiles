@@ -47,9 +47,16 @@
       url = "git+file:///home/thomas/projects/prive/nx-edit?ref=master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Baseflow Messenger (Mack). The tarball URL is unversioned: pick up a new
+    # release with `nix flake update mack`.
+    mack = {
+      url = "https://bfc-public.fsn1.your-objectstorage.com/mack/download/mack-nix.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, stylix, zen-browser, nix-flatpak, sops-nix, superpowers, nx-edit, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, stylix, zen-browser, nix-flatpak, sops-nix, superpowers, nx-edit, mack, ... }:
     let
       system = "x86_64-linux";
       pkgs-unstable = import nixpkgs-unstable {
@@ -75,7 +82,7 @@
             sharedModules = [ stylix.homeModules.stylix nix-flatpak.homeManagerModules.nix-flatpak sops-nix.homeManagerModules.sops ];
             extraSpecialArgs = {
               dotfilesPath = ./.;
-              inherit zen-browser pkgs-unstable superpowers nx-edit;
+              inherit zen-browser pkgs-unstable superpowers nx-edit mack;
             };
             users.thomas = import ./home-manager/home.nix;
           };

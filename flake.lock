@@ -159,6 +159,23 @@
         "type": "github"
       }
     },
+    "mack": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796891145,
+        "narHash": "sha256-xI+UewhuXhUyjHnqLzd3UZJyz9mYEPZmujXhBbStegQ=",
+        "type": "tarball",
+        "url": "https://bfc-public.fsn1.your-objectstorage.com/mack/download/mack-nix.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://bfc-public.fsn1.your-objectstorage.com/mack/download/mack-nix.tar.gz"
+      }
+    },
     "nix-flatpak": {
       "locked": {
         "lastModified": 1791644268,
@@ -255,6 +272,7 @@
     "root": {
       "inputs": {
         "home-manager": "home-manager",
+        "mack": "mack",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
